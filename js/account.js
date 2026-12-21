@@ -106,7 +106,7 @@ Ladya.accountPage = function (el) {
     if (p && !editing) {
       if (F && F.profile() && F.profile().banned) h += '<p class="msg" role="alert">Аккаунт заблокирован администратором. Игра онлайн недоступна.</p>';
       h += `<div class="cover"><span class="ava" style="background:${e(p.color)}">${e(p.nick.slice(0, 1).toUpperCase())}</span><div><h2>${e(p.nick)}</h2><p>${e(p.email || '')}</p><span class="tag">${F && F.isAdmin && F.isAdmin() ? 'Администратор' : 'Игрок Ладьи'}</span>${rt()}</div></div>
-        <div class="btns"><button class="btn ghost2" data-a="edit">Изменить профиль</button><button class="btn ghost2" data-a="logout">Выйти</button></div><h3>Моя статистика</h3>${stats()}`;
+        <div class="btns"><button class="btn ghost2" data-a="edit">Изменить профиль</button><button class="btn ghost2" data-a="logout">Выйти</button></div>${Ladya.profile && F.profile() ? '<h3>Мой профиль</h3>' + Ladya.profile.card(F.profile(), '') : ''}<h3>Моя статистика</h3>${stats()}`;
     } else if (p && editing) {
       h += `<h2>Профиль</h2><form class="accform" id="fedit"><label>Ник<input id="enick" maxlength="20" value="${e(p.nick)}" autocomplete="nickname"></label><label>Цвет аватара${swatches(pickColor)}</label>
         <div class="btns"><button class="btn main" type="submit">Сохранить</button><button class="btn ghost2" type="button" data-a="cancel">Отмена</button></div></form>`;

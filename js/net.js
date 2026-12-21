@@ -126,6 +126,7 @@ Ladya.net = (function () {
   let queue = Promise.resolve();
   const toast = t => { const tt = Ladya.i18n ? Ladya.i18n.tr(t) : t; document.querySelectorAll('.toast').forEach(x => { if (x.textContent === tt) x.remove(); }); const d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.textContent = Ladya.i18n ? Ladya.i18n.tr(t) : t; document.body.appendChild(d); setTimeout(() => d.classList.add('out'), 3600); setTimeout(() => d.remove(), 4200); };
   const RANKS = [[0, 'Новичок'], [40, 'Любитель'], [100, 'Разрядник'], [200, 'Кандидат в мастера'], [350, 'Мастер'], [600, 'Гроссмейстер']];
+  const rankIdx = v => RANKS.reduce((r, x, i) => v >= x[0] ? i : r, 0);
   const rank = v => { let r = RANKS[0][1]; for (const x of RANKS) if (v >= x[0]) r = x[1]; return r; };
   const record = (game, mode, res, matchId, opts) => {
     if (!matchId || !(Ladya.load('ladya-seen') || []).includes(matchId)) { Ladya.me.record(game, mode, res); if (matchId) Ladya.store('ladya-seen', (Ladya.load('ladya-seen') || []).concat(matchId).slice(-300)); }
@@ -212,6 +213,14 @@ Ladya.net = (function () {
         ${done.length ? `<b class="lh">Недавние</b>${done.map(m => row('Вы — ' + vs(m), btn('open', m.id, 'Смотреть'))).join('')}` : ''}`;
     };
     const chatBox = document.createElement('div'); chatBox.className = 'mchat'; chatBox.hidden = true; el.insertAdjacentElement('afterend', chatBox);
+    const oppBox = document.createElement('div'); oppBox.className = 'oppbox'; oppBox.hidden = true; el.insertAdjacentElement('afterend', oppBox);
+    let oppId = null, oppData = null;
+    const drawOpp = async m => {
+      const part = n && (m.a === n.me || m.b === n.me), opp = part ? (m.a === n.me ? m.b : m.a) : null;
+      if (!opp || !Ladya.profile) { oppBox.hidden = true; oppId = null; return; }
+      if (opp !== oppId) { oppId = opp; oppData = null; try { oppData = await Ladya.profile.get(opp); } catch (e) { } }
+      if (oppId === opp && oppData) { oppBox.hidden = false; oppBox.innerHTML = Ladya.profile.mini(oppData, opp); }
+    };
     let lastM = null;
     const drawChat = (m, nm) => {
       lastM = m; const part = n && (m.a === n.me || m.b === n.me);
@@ -243,7 +252,7 @@ Ladya.net = (function () {
         const m = Object.assign({ id }, s.data());
         const nm = await names([m.a, m.b]);
         if (m.an) nm[m.a] = String(m.an).slice(0, 20); if (m.bn && m.b) nm[m.b] = String(m.bn).slice(0, 20);
-        drawChat(m, nm);
+        drawChat(m, nm); drawOpp(m);
         hooks.onMatch(m, { me: n.me, names: nm });
       }, () => { });
     };
@@ -260,7 +269,7 @@ Ladya.net = (function () {
           open(ref.id);
         } else if (a === 'cancel') {
           await n.db.doc('matches/' + id).update({ status: 'cancel', updated: Date.now() });
-          if (matchId === id) { if (unsubMatch) unsubMatch(); unsubMatch = null; matchId = null; chatBox.hidden = true; }
+          if (matchId === id) { if (unsubMatch) unsubMatch(); unsubMatch = null; matchId = null; chatBox.hidden = true; oppBox.hidden = true; oppId = null; }
           draw();
         } else if (a === 'invite-new') {
           const ref = n.db.collection('matches').doc(), nick = Ladya.me.me() ? Ladya.me.me().nick : null, u = inviteUrl(game, ref.id);
@@ -287,7 +296,7 @@ Ladya.net = (function () {
     });
     const api = {
       async push(patch) { if (!n || !matchId) return; try { await n.db.doc('matches/' + matchId).update(Object.assign({ updated: Date.now() }, patch)); } catch (e) { hooks.onError && hooks.onError(e); } },
-      leave() { if (unsubMatch) unsubMatch(); unsubMatch = null; matchId = null; chatBox.hidden = true; draw(); },
+      leave() { if (unsubMatch) unsubMatch(); unsubMatch = null; matchId = null; chatBox.hidden = true; oppBox.hidden = true; oppId = null; draw(); },
       current: () => matchId,
       me: () => n && n.me
     };
@@ -305,13 +314,13 @@ Ladya.net = (function () {
         const nm = await names(all.map(p => p.id));
         for (const p of all) if (p.nick) nm[p.id] = String(p.nick).slice(0, 20);
         const pt = (p, g) => (p.points && p.points[g]) || 0, tot = p => pt(p, 'chess') + pt(p, 'checkers') + pt(p, 'football');
-        const board = (title, fn, ranks) => { const r = all.map(p => ({ p, v: fn(p) })).filter(x => x.v > 0).sort((a, b) => b.v - a.v).slice(0, 10); return `<h3>${title}</h3>` + (r.length ? `<ol class="leader">${r.map(x => `<li${x.p.id === n.me ? ' class="me"' : ''}><span>${esc(nm[x.p.id] || 'Игрок')}${x.p.id === n.me ? ' (вы)' : ''}${ranks ? ' · <small>' + esc(rank(x.v)) + '</small>' : ''}</span><b>${x.v}</b></li>`).join('')}</ol>` : '<p class="note">Пока никто не набрал очков.</p>'); };
-        el.innerHTML = `<p class="note">Очки рейтинга: победа +8, победа матом +10, поражение −8, ничья 0. Считаются партии онлайн с живым соперником в шахматах и шашках и футбол против компьютера (средний и сильный уровень).</p>${board('Общий рейтинг', tot, true)}${board('Шахматы', p => pt(p, 'chess'), true)}${board('Шашки', p => pt(p, 'checkers'), true)}${board('Футбол', p => pt(p, 'football'), true)}`;
+        const board = (title, fn, ranks) => { const r = all.map(p => ({ p, v: fn(p) })).filter(x => x.v > 0).sort((a, b) => b.v - a.v).slice(0, 10); return `<h3>${title}</h3>` + (r.length ? `<ol class="leader">${r.map(x => `<li${x.p.id === n.me ? ' class="me"' : ''}><span><button class="plink" data-uid="${esc(x.p.id)}">${esc(nm[x.p.id] || 'Игрок')}</button>${x.p.id === n.me ? ' (вы)' : ''}${ranks ? ' · <small>' + esc(rank(x.v)) + '</small>' : ''}${Ladya.profile ? ' <small>🏆 ' + Ladya.profile.compute(x.p).cups + '</small>' : ''}</span><b>${x.v}</b></li>`).join('')}</ol>` : '<p class="note">Пока никто не набрал очков.</p>'); };
+        el.innerHTML = `<p class="note">Нажмите на имя игрока, чтобы открыть его профиль. Очки рейтинга: победа +8, победа матом +10, поражение −8, ничья 0. Считаются партии онлайн с живым соперником в шахматах и шашках и футбол против компьютера (средний и сильный уровень).</p>${board('Общий рейтинг', tot, true)}${board('Шахматы', p => pt(p, 'chess'), true)}${board('Шашки', p => pt(p, 'checkers'), true)}${board('Футбол', p => pt(p, 'football'), true)}`;
       };
       off = n.db.collection('players').onSnapshot(s => { all = s.docs.map(d => Object.assign({ id: d.id }, d.data())); render(); }, () => render());
     });
     go();
     if (Ladya.fb) { let was = !!Ladya.fb.user(); Ladya.fb.on(() => { const now = !!Ladya.fb.user(); if (now !== was) { was = now; go(); } }); }
   }
-  return { init, names, record, lobby, cloud, esc, rank, toast, inviteFor: g => !!(INV && INV.g === g) };
+  return { init, names, record, lobby, cloud, esc, rank, rankIdx, toast, inviteFor: g => !!(INV && INV.g === g) };
 })();
