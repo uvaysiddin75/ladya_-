@@ -26,9 +26,53 @@ Ladya.voice = (function () {
   };
   const list = lg => candidates(lg).map(v => ({ name: v.name, lang: v.lang }));
   const curLang = () => (Ladya.i18n ? Ladya.i18n.lang : 'ru');
+  // Собственный узбекский голос: слова записаны заранее (js/uz-bank.json) и склеиваются в фразу.
+  const UZ = (function () {
+    let bank = null, loading = null, ctx = null, srcs = [];
+    const ones = ['nol', 'bir', 'ikki', 'uch', "to'rt", 'besh', 'olti', 'yetti', 'sakkiz', "to'qqiz"], tens = { 1: "o'n", 2: 'yigirma', 3: "o'ttiz", 4: 'qirq', 5: 'ellik', 6: 'oltmish', 7: 'yetmish', 8: 'sakson', 9: "to'qson" };
+    const num = n => n < 10 ? ones[n] : n < 100 ? tens[Math.floor(n / 10)] + (n % 10 ? ' ' + ones[n % 10] : '') : String(n).split('').map(d => ones[+d]).join(' ');
+    const load = () => loading || (loading = fetch('js/uz-bank.json').then(r => r.json()).then(j => { bank = j; }).catch(() => { bank = {}; }));
+    const norm = t => String(t).toLowerCase().replace(/[ʻʼ’‘`´]/g, "'").replace(/\d+/g, m => ' ' + num(+m) + ' ');
+    const plan = text => {
+      const out = []; let miss = 0, tot = 0;
+      norm(text).split(/([.!?…:;,]+)/).forEach(seg => {
+        if (/^[.!?…:;,]+$/.test(seg)) { out.push(/[.!?…]/.test(seg) ? 0.32 : 0.14); return; }
+        seg.split(/[^\p{L}\p{N}']+/u).filter(Boolean).forEach(w => { tot++; if (bank[w]) out.push(w); else { miss++; } });
+      });
+      return { out, ok: tot > 0 && miss / tot <= 0.34 };
+    };
+    const buf = async w => {
+      if (!bank[w]) return null;
+      if (typeof bank[w] === 'string') { const b = Uint8Array.from(atob(bank[w]), c => c.charCodeAt(0)).buffer; try { bank[w] = await ctx.decodeAudioData(b); } catch (e) { bank[w] = null; } }
+      return bank[w];
+    };
+    const stop = () => { srcs.forEach(s => { try { s.stop(); } catch (e) { } }); srcs = []; };
+    // true — озвучено своим голосом
+    const speak = async (text, rate) => {
+      try {
+        await load(); if (!bank || !Object.keys(bank).length) return false;
+        const pl = plan(text); if (!pl.ok) return false;
+        ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume();
+        stop();
+        const bufs = []; for (const w of pl.out) bufs.push(typeof w === 'number' ? w : await buf(w));
+        let t = ctx.currentTime + 0.05; const r = Math.max(0.7, Math.min(1.4, rate));
+        bufs.forEach(b => {
+          if (typeof b === 'number') { t += b / r; return; }
+          if (!b) return;
+          const s = ctx.createBufferSource(); s.buffer = b; s.playbackRate.value = r; s.connect(ctx.destination); s.start(t); srcs.push(s); t += b.duration / r + 0.035;
+        });
+        return true;
+      } catch (e) { return false; }
+    };
+    return { speak, stop, plan: t => { return load().then(() => plan(t)); } };
+  })();
   const say = async (text, force) => {
     if ((!force && muted0()) || !text) return;
     const I = Ladya.i18n, lg = curLang(); if (I) text = I.tr(text);
+    if (lg === 'uz' && !tts) {
+      const c = candidates('uz'), native = c[0] && norm(c[0].lang).startsWith('uz');
+      if (!native && await UZ.speak(text, rate())) return;
+    }
     if (tts) {
       try { await tts.speak(text, { language: lg, rate: Math.max(0.7, Math.min(1.5, rate() * 0.95)) }); return; } catch (e) { if (e && (e.code === 'not_granted')) tts = null; else return; }
     }
@@ -45,10 +89,10 @@ Ladya.voice = (function () {
       });
     } catch (e) { }
   };
-  const stop = () => { try { tts && tts.stop(); } catch (e) { } try { synth() && synth().cancel(); } catch (e) { } };
+  const stop = () => { try { UZ.stop(); } catch (e) { } try { tts && tts.stop(); } catch (e) { } try { synth() && synth().cancel(); } catch (e) { } };
   const setMuted = m => { Ladya.me.setPref('sound', !m); if (m) stop(); cbs.forEach(f => f(m)); };
   try { const s = synth(); if (s && s.addEventListener) s.addEventListener('voiceschanged', () => cbs.forEach(f => f(muted0()))); } catch (e) { }
-  return { say, stop, isMuted: muted0, setMuted, list, current: () => { const v = pickVoice(curLang()); return v ? v.name : ''; }, onMute: f => cbs.push(f), available: () => !!tts || !!synth() };
+  return { say, stop, uz: UZ, isMuted: muted0, setMuted, list, current: () => { const v = pickVoice(curLang()); return v ? v.name : ''; }, onMute: f => cbs.push(f), available: () => !!tts || !!synth() };
 })();
 
 Ladya.net = (function () {
