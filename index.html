@@ -251,6 +251,10 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .dq.sel{box-shadow:inset 0 0 0 4px var(--lemon)}.dq.hint{box-shadow:inset 0 0 0 4px #2bb8a4}.dq.bad{background:#ff8a8a!important}
 .pc.w{color:#fff;text-shadow:0 0 2px #000,0 0 2px #000,0 1px 2px #000}.pc.b{color:#1a1238}
 #dtabs{flex-wrap:wrap}.dstreak{font:700 22px Unbounded,sans-serif;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.dstreak span{font:600 14px Manrope,sans-serif;color:var(--soft)}.dstreak small{font:600 13px Manrope,sans-serif;color:var(--soft);margin-left:auto}
+.fbwrap{width:min(94vw,760px)}.fbc{position:relative}.fbwrap canvas{display:block;width:100%;height:auto;border-radius:14px;border:6px solid var(--plum);background:#59b7f0;touch-action:none}
+.fbwrap .overlay{inset:6px;border-radius:10px}.fbwrap .overlay[hidden]{display:none}
+.fbpads{display:flex;justify-content:space-between;gap:10px;margin-top:10px}.fbpad{display:flex;gap:6px}.fbpad button{width:clamp(44px,11vw,60px);height:clamp(44px,11vw,60px);border:0;border-radius:14px;background:var(--plum);color:#fff;font-size:20px;touch-action:none;user-select:none;-webkit-user-select:none}.fbpad button.kick{background:var(--coral)}.fbpad button:active{filter:brightness(1.4)}
+.fbheroes{display:flex;gap:10px;justify-content:space-around}.fbheroes>div{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;font-size:13px}.fbheroes canvas{width:64px;height:auto;background:var(--tint);border-radius:12px}.fbheroes small{color:var(--soft);font-size:11px;line-height:1.2}
 .acc{padding:28px max(5vw,16px) 56px;display:flex;flex-direction:column;gap:20px}
 .acc h2{font-size:clamp(26px,3vw,36px)}
 .acc h3{font-size:22px;margin-top:10px}
@@ -491,6 +495,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 <script src="js/snake.js"></script>
 <script src="js/small.js"></script>
 <script src="js/more.js"></script>
+<script src="js/football.js"></script>
 <script src="js/daily.js"></script>
 <script src="js/pwa.js"></script>
 <script>Ladya.boot();</script>
