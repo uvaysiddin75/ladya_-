@@ -32,7 +32,7 @@ Ladya.adminPanel = function (box) {
     const list = rows.filter(r => !ql || (r.p.nick || '').toLowerCase().includes(ql) || (r.v.email || '').toLowerCase().includes(ql));
     box.innerHTML = `<h3>Панель администратора</h3>
       <p class="note">Здесь вы видите всех, кто зарегистрировался, и можете блокировать игроков. Пароли никому не видны. Удалить вход игрока полностью можно в консоли Firebase (Authentication → Users).</p>
-      <div class="btns"><button class="btn ghost2" data-ad="load">Обновить список</button><input id="ad-q" type="search" placeholder="Поиск по нику или почте" value="${e(q)}" aria-label="Поиск по нику или почте" style="flex:1;min-width:180px;padding:10px 12px;border-radius:12px;border:2px solid #e8dccb"></div>
+      <div class="btns"><button class="btn ghost2" data-ad="load">Обновить список</button><input id="ad-q" type="search" placeholder="Поиск по нику или почте" value="${e(q)}" aria-label="Поиск по нику или почте" style="flex:1;min-width:180px;padding:10px 12px;border-radius:12px;border:2px solid #e8dccb;background:#fff;color:#1a1238"></div>
       ${msg ? `<p class="msg" role="status">${e(msg)}</p>` : ''}
       ${busy ? '<p class="note">Загружаю…</p>' : loaded ? `<p class="note">Игроков: ${rows.length}${ql ? ', найдено: ' + list.length : ''}</p>` : '<p class="note">Нажмите «Обновить список».</p>'}
       <div class="adlist">${list.map(r => { const s = wins(r.p); return `<div class="adrow${r.p.banned ? ' ban' : ''}">
