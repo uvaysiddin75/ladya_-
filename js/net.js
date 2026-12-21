@@ -194,17 +194,22 @@ Ladya.net = (function () {
       const nm = await names(ids);
       for (const m of list) { if (m.an) nm[m.a] = String(m.an).slice(0, 20); if (m.bn && m.b) nm[m.b] = String(m.bn).slice(0, 20); }
       const mine = list.filter(m => (m.a === n.me || m.b === n.me) && m.status !== 'over');
-      const open = list.filter(m => m.status === 'open' && m.a !== n.me);
-      const done = list.filter(m => (m.a === n.me || m.b === n.me) && m.status === 'over').slice(-3);
+      const waits = mine.filter(m => !m.b && m.a === n.me && m.status === 'open').sort((a, b) => (b.updated || 0) - (a.updated || 0));
+      const wait = waits[0];
+      waits.slice(1).forEach(m => { n.db.doc('matches/' + m.id).update({ status: 'cancel', updated: Date.now() }).catch(() => { }); });   // старые пустые партии убираем сами
+      const playing = mine.filter(m => m.b);
+      const open = list.filter(m => m.status === 'open' && m.a !== n.me && !m.b);
+      const done = list.filter(m => (m.a === n.me || m.b === n.me) && m.status === 'over').sort((a, b) => (b.updated || 0) - (a.updated || 0)).slice(0, 2);
       const tcl = m => m.tc && +m.tc.base ? ` <small class="tcl">${Math.round(+m.tc.base / 6000) / 10}+${Math.round(+m.tc.inc / 1000)}</small>` : '';
-      const row = (m, btn) => `<div class="lrow${m.id === matchId ? ' on' : ''}"><span>${m.a === n.me ? 'Вы' : esc(nm[m.a])} — ${m.b ? (m.b === n.me ? 'вы' : esc(nm[m.b])) : '<i>ждём соперника</i>'}${tcl(m)}</span>${!m.b && m.a === n.me ? `<button class="mini-btn" data-a="invite" data-id="${esc(m.id)}">Пригласить друга</button>` : ''}${btn}</div>`;
+      const vs = m => m.a === n.me ? esc(nm[m.b] || 'соперник') : esc(nm[m.a] || 'соперник');
+      const row = (txt, btns, on) => `<div class="lrow${on ? ' on' : ''}"><span class="ln">${txt}</span><span class="lbtns">${btns}</span></div>`;
+      const btn = (a, id, label, ghost) => `<button class="mini-btn${ghost ? ' ghost' : ''}" data-a="${a}" data-id="${esc(id)}">${label}</button>`;
       el.innerHTML = `${err ? `<p class="note">${esc(err)}</p>` : ''}
-        <button class="btn" data-a="invite-new">Пригласить друга</button>
-        <p class="note">Нажмите, отправьте ссылку другу, и он сразу попадёт в вашу партию. Ему нужно только войти в аккаунт. Очки рейтинга: победа +8, победа матом +10, поражение −8.</p>
-        <button class="mini-btn ghost" data-a="create">Открытая партия для всех</button>
-        ${mine.length ? `<b class="lh">Ваши партии</b>${mine.map(m => row(m, m.id === matchId ? '<small>открыта</small>' : `<button class="mini-btn" data-a="open" data-id="${esc(m.id)}">Открыть</button>`)).join('')}` : ''}
-        <b class="lh">Открытые партии</b>${open.length ? open.map(m => row(m, `<button class="mini-btn" data-a="join" data-id="${esc(m.id)}">Играть</button>`)).join('') : '<p class="note">Пока никто не ждёт. Пригласите друга сами.</p>'}
-        ${done.length ? `<b class="lh">Недавние</b>${done.map(m => row(m, `<button class="mini-btn" data-a="open" data-id="${esc(m.id)}">Смотреть</button>`)).join('')}` : ''}`;
+        ${wait ? `<div class="lcard"><b>Ждём друга…</b><p class="note">Отправьте ему ссылку на партию. Когда он зайдёт, игра начнётся сама.${tcl(wait)}</p><div class="lbtns"><button class="btn" data-a="invite" data-id="${esc(wait.id)}">Отправить ссылку</button>${wait.id === matchId ? '' : btn('open', wait.id, 'Открыть')}${btn('cancel', wait.id, 'Отменить', true)}</div></div>`
+          : `<button class="btn" data-a="invite-new">Пригласить друга</button><p class="note">Отправьте ссылку другу, и он сразу попадёт в вашу партию. Победа +8, мат +10, поражение −8.</p>`}
+        ${playing.length ? `<b class="lh">Идущие партии</b>${playing.map(m => row('Вы — ' + vs(m) + tcl(m), m.id === matchId ? '<small>открыта</small>' : btn('open', m.id, 'Открыть'), m.id === matchId)).join('')}` : ''}
+        ${open.length ? `<b class="lh">Ждут соперника</b>${open.slice(0, 5).map(m => row(esc(nm[m.a] || 'Игрок') + tcl(m), btn('join', m.id, 'Играть'))).join('')}` : ''}
+        ${done.length ? `<b class="lh">Недавние</b>${done.map(m => row('Вы — ' + vs(m), btn('open', m.id, 'Смотреть'))).join('')}` : ''}`;
     };
     const chatBox = document.createElement('div'); chatBox.className = 'mchat'; chatBox.hidden = true; el.insertAdjacentElement('afterend', chatBox);
     let lastM = null;
@@ -253,6 +258,10 @@ Ladya.net = (function () {
           const nick = Ladya.me.me() ? Ladya.me.me().nick : null;
           await ref.set(Object.assign({ game, a: n.me, an: nick, b: null, status: 'open', moves: [], created: Date.now(), updated: Date.now(), result: null }, hooks.extra ? hooks.extra() : {}));
           open(ref.id);
+        } else if (a === 'cancel') {
+          await n.db.doc('matches/' + id).update({ status: 'cancel', updated: Date.now() });
+          if (matchId === id) { if (unsubMatch) unsubMatch(); unsubMatch = null; matchId = null; chatBox.hidden = true; }
+          draw();
         } else if (a === 'invite-new') {
           const ref = n.db.collection('matches').doc(), nick = Ladya.me.me() ? Ladya.me.me().nick : null, u = inviteUrl(game, ref.id);
           const sh = navigator.share ? navigator.share({ title: 'Ладья', text: 'Давай сыграем партию в Ладье!', url: u }).catch(() => { }) : null;
