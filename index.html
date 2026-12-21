@@ -306,6 +306,43 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .adbtn .mini-btn{background:#1a1238;color:#fff;border:0;font-weight:700}
 .adbtn .mini-btn:hover{background:#ff5a36}
 #ad-q{background:#fff;color:#1a1238}#ad-q::placeholder{color:#7a6f98}
+.rs{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:#120a2dcc;backdrop-filter:blur(4px);animation:rsfade .25s ease both;padding:16px;overflow:auto}
+.rs-cv{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+.rs-card{position:relative;width:min(94vw,460px);background:#fff;color:#1a1238;border-radius:26px;padding:28px 22px 20px;text-align:center;box-shadow:0 30px 80px #0008;animation:rspop .55s cubic-bezier(.2,1.4,.4,1) both;overflow:hidden}
+.rs-small{width:min(92vw,380px)}
+.rs-rays{position:absolute;left:50%;top:-30px;width:300px;height:300px;margin-left:-150px;background:repeating-conic-gradient(#ffd84a33 0 10deg,transparent 10deg 20deg);border-radius:50%;animation:rsspin 14s linear infinite;opacity:0}
+.rs-win .rs-rays{opacity:1}
+.rs-icon{position:relative;font-size:76px;line-height:1.1;margin-bottom:6px;display:inline-block}
+.rs-win .rs-icon{animation:rsbounce 1.3s ease-in-out .5s infinite}
+.rs-lose .rs-icon{animation:rsdrop .9s ease both,rsshake .5s .9s both}
+.rs-lose .rs-card{background:#f4f0fa}
+.rs-draw .rs-icon{animation:rssway 2s ease-in-out infinite}
+.rs-ask .rs-icon{animation:rssway 2.4s ease-in-out infinite}
+.rs-t{position:relative;font:800 1.7rem Unbounded,sans-serif;margin:0 0 4px}
+.rs-win .rs-t{color:#e0431f}
+.rs-s{position:relative;margin:0 0 12px;color:#4a3f6b}
+.rs-stats{position:relative;display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;margin:12px 0}
+.rs-st{background:#f6efe6;border-radius:14px;padding:10px 6px;animation:rsup .5s ease both}
+.rs-st b{display:block;font:800 1.45rem Unbounded,sans-serif}.rs-st span{font-size:.76rem;color:#5a4e7a}
+.rs-x{position:relative;text-align:left}
+.rs-b{position:relative;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:14px}
+.rs .btn.alt{background:#efe7f8;color:#1a1238}
+.an-prog{height:8px;background:#efe4d3;border-radius:99px;overflow:hidden;margin:8px 0}.an-prog i{display:block;height:100%;width:0;background:#ff5a36;transition:width .2s}
+.an-t{width:100%;border-collapse:collapse;font-size:.86rem;margin-top:6px}.an-t td,.an-t th{padding:5px 4px;text-align:center;border-bottom:1px solid #efe4d3}.an-t td:first-child,.an-t th:first-child{text-align:left}
+.an-t .br{color:#1aa6b7;font-weight:800}.an-t .ms{color:#e08a00}.an-t .bl{color:#d12f2f}
+.an-acc{display:flex;justify-content:space-around;margin:8px 0;font-weight:800}
+.an-acc b{font:800 1.5rem Unbounded,sans-serif;display:block}
+.an-chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}.an-chips span{background:#efe7f8;border-radius:8px;padding:3px 7px;font-size:.78rem}
+@keyframes rsfade{from{opacity:0}to{opacity:1}}
+@keyframes rspop{0%{transform:scale(.6) translateY(40px);opacity:0}100%{transform:none;opacity:1}}
+@keyframes rsbounce{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-10px) scale(1.08)}}
+@keyframes rsdrop{0%{transform:translateY(-70px);opacity:0}70%{transform:translateY(8px);opacity:1}100%{transform:none}}
+@keyframes rsshake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+@keyframes rssway{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
+@keyframes rsspin{to{transform:rotate(360deg)}}
+@keyframes rsup{from{transform:translateY(14px);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.rs *,.rs{animation:none!important}}
+.an-chips .br{background:#d8f4f7;color:#0d7f8c;font-weight:800}.an-chips .bl{background:#fde0e0;color:#b32424;font-weight:800}
 </style>
 </head>
 <body>
@@ -399,6 +436,8 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 <script src="js/account.js"></script>
 <script src="js/clock.js"></script>
 <script src="js/net.js"></script>
+<script src="js/result.js"></script>
+<script src="js/analysis.js"></script>
 <script src="js/commentary.js"></script>
 <script src="js/trainer.js"></script>
 <script src="js/chess-core.js"></script>

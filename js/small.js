@@ -27,7 +27,16 @@ Ladya.register('ttt', function (root, api) {
     $('sx').textContent = sc.X; $('so').textContent = sc.O; $('sd').textContent = sc.D;
     $('tlw').hidden = mode !== 'cpu';
   };
-  const check = () => { const w = winOf(b); if (w) { sc[b[w[0]]]++; over = true; } else if (b.every(Boolean)) { sc.D++; over = true; } if (over && mode === 'cpu') Ladya.net.record('ttt', 'cpu', w ? (b[w[0]] === 'X' ? 'w' : 'l') : 'd'); };
+  const check = () => {
+    const w = winOf(b); if (w) { sc[b[w[0]]]++; over = true; } else if (b.every(Boolean)) { sc.D++; over = true; }
+    if (over && mode === 'cpu') Ladya.net.record('ttt', 'cpu', w ? (b[w[0]] === 'X' ? 'w' : 'l') : 'd');
+    if (over) {
+      const xw = w && b[w[0]] === 'X';
+      const kind = !w ? 'draw' : mode === 'cpu' ? (xw ? 'win' : 'lose') : 'win';
+      const title = !w ? 'Ничья' : mode === 'cpu' ? (xw ? 'Вы победили!' : 'Победил компьютер') : (xw ? 'Крестики победили!' : 'Нолики победили!');
+      setTimeout(() => Ladya.result.show({ kind, title, sub: '', stats: [['Крестики', sc.X], ['Ничьи', sc.D], ['Нолики', sc.O]], buttons: [{ label: 'Новый раунд', primary: true, fn: round }] }), 650);
+    }
+  };
   const cpu = () => {
     const free = b.map((v, i) => v ? -1 : i).filter(i => i >= 0);
     const rand = { easy: .6, mid: .25, hard: 0 }[lvl];
@@ -107,8 +116,15 @@ Ladya.register('memory', function (root, api) {
         found.add(deck[a]); open = [];
         if (found.size === pairs()) {
           clearInterval(tm); const s = Math.floor((Date.now() - t0) / 1000), rec = api.load(key());
-          if (!rec || moves < rec.m || (moves === rec.m && s < rec.s)) api.store(key(), { m: moves, s });
+          const isRec = !rec || moves < rec.m || (moves === rec.m && s < rec.s);
+          if (isRec) api.store(key(), { m: moves, s });
           showRec();
+          const mv = moves;
+          setTimeout(() => Ladya.result.show({
+            kind: 'win', title: isRec ? 'Новый рекорд!' : 'Все пары найдены!', sub: '',
+            stats: [['Ходов', mv], ['Время', fmt(s)], ['Пар', pairs()]],
+            buttons: [{ label: 'Играть снова', primary: true, fn: reset }]
+          }), 700);
         }
       } else { lock = true; setTimeout(() => { open = []; lock = false; draw(); }, 750); }
     }

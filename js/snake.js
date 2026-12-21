@@ -44,9 +44,18 @@ Ladya.register('snake', function (root, api) {
     render();
   };
   const over = (win) => {
+    if (state === 'over') return;
     stop(); state = 'over';
-    if (S.score > best()) { api.store(bestKey, S.score); $('zb').textContent = S.score; }
+    const b0 = best(), rec = S.score > b0 && S.score > 0;
+    if (S.score > b0) { api.store(bestKey, S.score); $('zb').textContent = S.score; }
     render(); msg(win ? 'Поле заполнено! Победа' : `Конец игры. Очки: ${S.score}`);
+    const sc = S.score, len = S.body.length;
+    setTimeout(() => Ladya.result.show({
+      kind: win || rec ? 'win' : 'info', title: win ? 'Победа!' : rec ? 'Новый рекорд!' : 'Игра окончена',
+      sub: win ? 'Поле заполнено' : rec ? '' : 'Рекорд: ' + Math.max(b0, sc),
+      stats: [['Очки', sc], ['Длина змейки', len]],
+      buttons: [{ label: 'Играть снова', primary: true, fn: () => go() }]
+    }), 500);
   };
   const stop = () => { clearInterval(timer); timer = null; };
   const go = () => {

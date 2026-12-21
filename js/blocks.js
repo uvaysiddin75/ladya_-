@@ -64,9 +64,17 @@ Ladya.register('blocks', function (root, api) {
   const upd = () => { $('tsc').textContent = S.score; $('tln').textContent = S.lines; $('tlv').textContent = S.level; };
   const msg = t => { $('to').textContent = t; $('to').hidden = !t; $('ts2').textContent = { run: 'Игра идёт', pause: 'Пауза', over: 'Игра окончена', ready: 'Готовы?' }[state]; };
   const over = () => {
+    if (state === 'over') return;
     state = 'over'; cancelAnimationFrame(raf);
-    const b = api.load(bestKey) || 0; if (S.score > b) { api.store(bestKey, S.score); $('tbest').textContent = S.score; }
+    const b = api.load(bestKey) || 0, rec = S.score > b && S.score > 0; if (S.score > b) { api.store(bestKey, S.score); $('tbest').textContent = S.score; }
     msg(`Конец игры. Очки: ${S.score}`);
+    const sc = S.score, ln = S.lines, lv = S.level;
+    setTimeout(() => Ladya.result.show({
+      kind: rec ? 'win' : 'info', title: rec ? 'Новый рекорд!' : 'Игра окончена',
+      sub: rec ? '' : 'Рекорд: ' + Math.max(b, sc),
+      stats: [['Очки', sc], ['Ряды', ln], ['Уровень', lv]],
+      buttons: [{ label: 'Играть снова', primary: true, fn: () => go() }]
+    }), 500);
   };
   const loop = t => {
     if (state !== 'run') return;

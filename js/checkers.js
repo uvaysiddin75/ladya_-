@@ -216,7 +216,7 @@ if (typeof Ladya !== 'undefined') Ladya.register('checkers', function (root, api
   const checkOver = () => {
     const e = endState(); if (!e) return;
     const me = mySide();
-    G.over = !e.win ? 'Ничья: ' + e.why : me ? (e.win === me ? 'Победа! ' : 'Поражение: ') + (e.win === me ? 'у соперника нет ходов' : 'у вас нет ходов') : (e.win === 1 ? 'Белые победили' : 'Чёрные победили'); if (mode !== 'online') Ladya.comment.over(G.over);
+    G.over = !e.win ? 'Ничья: ' + e.why : me ? (e.win === me ? 'Победа! ' : 'Поражение: ') + (e.win === me ? 'у соперника нет ходов' : 'у вас нет ходов') : (e.win === 1 ? 'Белые победили' : 'Чёрные победили');
     if (mode === 'cpu' && !G.rec) { G.rec = 1; N.record('checkers', 'cpu', !e.win ? 'd' : e.win === G.side ? 'w' : 'l'); }
     if (mode === 'online' && M && M.color && M.status !== 'over') lob.push({ status: 'over', result: { win: e.win ? (e.win === 1 ? M.a : M.b) : null, why: e.why } });
   };
@@ -250,7 +250,7 @@ if (typeof Ladya !== 'undefined') Ladya.register('checkers', function (root, api
     $('kbk').textContent = G.b.filter(x => x < 0).length;
     const mustCap = ms.length && ms[0].caps.length;
     let st;
-    if (G.over) st = G.over;
+    if (G.over) { st = G.over; maybeShow(); }
     else if (busy) st = 'Компьютер думает…';
     else if (mode === 'cpu') st = G.turn === G.side ? (mustCap ? 'Ваш ход: нужно бить' : 'Ваш ход') : 'Ход компьютера';
     else if (mode === 'local') st = 'Ходят ' + (G.turn === 1 ? 'белые' : 'чёрные') + (mustCap ? ': нужно бить' : '');
@@ -307,12 +307,15 @@ if (typeof Ladya !== 'undefined') Ladya.register('checkers', function (root, api
     if (f) { if (!flagAt) flagAt = Date.now(); flagLoss(f); } else flagAt = 0;
   }, 100);
 
+  let replaying = false;
   const play = m => {
     if (G.clk) CK.press(G.clk, SD(G.turn));
     G.hist.push({ b: G.b, turn: G.turn, quiet: G.quiet, last: G.last, reps: Object.assign({}, G.reps), mvn: G.mv.length });
     const kingMove = Math.abs(G.b[m.path[0]]) === 2 && !m.caps.length;
-    Ladya.comment.checkers(G.turn, m.path, m.caps.length, nm);
+    const wasMan = Math.abs(G.b[m.path[0]]) === 1, sd0 = G.turn;
+    if (!replaying) Ladya.comment.checkers(G.turn, m.path, m.caps.length, nm);
     G.b = X.apply(G.b, m); G.turn = -G.turn; G.last = m; G.mv.push(m.path.slice());
+    { const st = G.st || (G.st = { '1': { c: 0, k: 0 }, '-1': { c: 0, k: 0 } }); st[sd0].c += m.caps.length; if (wasMan && Math.abs(G.b[m.path[m.path.length - 1]]) === 2) st[sd0].k++; }
     G.quiet = kingMove ? G.quiet + 1 : 0;
     G.reps[key()] = (G.reps[key()] || 0) + 1;
     hint = null;
@@ -341,6 +344,32 @@ if (typeof Ladya !== 'undefined') Ladya.register('checkers', function (root, api
     sel = ms.some(m => m.path[0] === i) && i !== sel ? i : -1;
     draw();
   });
+  // ---------- экран результата ----------
+  let lastKey = null;
+  const maybeShow = () => {
+    const key = mode === 'online' && M ? 'o' + M.id : null;
+    if (key) { if (lastKey === key) return; lastKey = key; } else { if (G.shown) return; G.shown = 1; }
+    const g0 = G;
+    setTimeout(() => { if (G === g0 || key) showResult(); }, 700);
+  };
+  const showResult = () => {
+    if (!G.over || root.closest('[hidden]')) return;
+    const t = G.over;
+    let kind = 'info', title = 'Партия окончена';
+    if (/^Ничья/.test(t)) { kind = 'draw'; title = 'Ничья'; }
+    else if (/^(Победа|Вы победили)/.test(t)) { kind = 'win'; title = 'Победа!'; }
+    else if (/^(Поражение|Вы сдались)/.test(t)) { kind = 'lose'; title = 'Поражение'; }
+    else if (/^Белые победили/.test(t)) { kind = 'win'; title = 'Белые победили!'; }
+    else if (/^Чёрные победили/.test(t)) { kind = 'win'; title = 'Чёрные победили!'; }
+    let sub = t.replace(/^(Победа[!:]?\s*|Поражение[.:]?\s*|Ничья:\s*|Белые победили:?\s*|Чёрные победили:?\s*)/, '');
+    sub = sub.charAt(0).toUpperCase() + sub.slice(1);
+    const st = G.st || { '1': { c: 0, k: 0 }, '-1': { c: 0, k: 0 } };
+    Ladya.result.show({
+      kind, title, sub,
+      stats: [['Ходов в партии', Math.ceil(G.mv.length / 2)], ['Побито шашек', st['1'].c + st['-1'].c], ['Дамок', st['1'].k + st['-1'].k]],
+      buttons: [{ label: 'Новая партия', primary: true, fn: () => { if (mode === 'online') setMode('online'); else restart(); } }]
+    });
+  };
   const restart = () => {
     tcSel = $('ktc').value; Ladya.store(TCKEY, tcSel);
     job++; busy = false; sel = -1; hint = null;
@@ -352,7 +381,7 @@ if (typeof Ladya !== 'undefined') Ladya.register('checkers', function (root, api
   $('klvl').onchange = e => { G.lvl = e.target.value; };
   $('kundo').onclick = () => {
     if (!G.hist.length || G.clk) return;
-    job++; busy = false; sel = -1; G.over = null; G.rec = 0; hint = null;
+    job++; busy = false; sel = -1; G.over = null; G.rec = 0; G.shown = 0; hint = null;
     const pop = () => { const h = G.hist.pop(); G.b = h.b; G.turn = h.turn; G.quiet = h.quiet; G.last = h.last; G.reps = h.reps; G.mv.length = h.mvn; };
     if (mode === 'local') { pop(); draw(); return; }
     do pop(); while (G.hist.length && G.turn !== G.side);
@@ -369,9 +398,9 @@ if (typeof Ladya !== 'undefined') Ladya.register('checkers', function (root, api
       V.say(txt);
     }, 30);
   };
-  const sure = (btn, fn) => () => {
-    if (Ladya.me.prefs().confirmResign && !btn.dataset.sure) { btn.dataset.sure = 1; btn.textContent = 'Точно сдаться?'; setTimeout(() => { delete btn.dataset.sure; btn.textContent = 'Сдаться'; }, 3000); return; }
-    delete btn.dataset.sure; btn.textContent = 'Сдаться'; fn();
+  const sure = (btn, fn) => async () => {
+    if (Ladya.me.prefs().confirmResign && !(await Ladya.result.resign())) return;
+    fn();
   };
   $('kresign').onclick = sure($('kresign'), () => {
     if (G.over) return;
@@ -383,11 +412,13 @@ if (typeof Ladya !== 'undefined') Ladya.register('checkers', function (root, api
   const replay = (moves, m0) => {
     const prev = games.online;
     const g = fresh(); g.clk = null; G = g; g.side = M && M.color ? M.color : 1;
+    replaying = true;
     for (const p of moves || []) {
       const m = X.moves(G.b, G.turn).find(x => x.path.length === p.length && x.path.every((v, k) => v === p[k]));
       if (!m) break;
       play(m);
     }
+    replaying = false;
     G.over = null;
     if (m0 && m0.tc) {
       const n = G.mv.length;
@@ -405,6 +436,7 @@ if (typeof Ladya !== 'undefined') Ladya.register('checkers', function (root, api
   };
   const onMatch = (m, info) => {
     const color = m.a === info.me ? 1 : m.b === info.me ? -1 : 0;
+    if (m.status === 'over' && !(M && M.id === m.id)) lastKey = 'o' + m.id;
     const had = !!games.online, before = games.online ? games.online.mv.length : 0;
     M = Object.assign({}, m, { me: info.me, names: info.names, color });
     if (mode !== 'online') return;

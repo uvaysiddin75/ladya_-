@@ -84,6 +84,36 @@ if (typeof Ladya !== 'undefined') Ladya.register('chess', function (root, api) {
 
   // ---------- конец партии ----------
   const repCount = () => { let n = 1; for (const h of G.hist) if (h.h === G.s.h) n++; return n; };
+  // ---------- экран результата ----------
+  let lastKey = null, stopReview = null;
+  const maybeShow = () => {
+    const key = mode === 'online' && M ? 'o' + M.id : null;
+    if (key) { if (lastKey === key) return; lastKey = key; } else { if (G.shown) return; G.shown = 1; }
+    const g0 = G;
+    setTimeout(() => { if (G === g0 || key) showResult(); }, 700);
+  };
+  const showResult = () => {
+    if (!G.over || root.closest('[hidden]')) return;
+    const t = G.over, me = mySide();
+    let kind = 'info', title = 'Партия окончена';
+    if (/^Ничья/.test(t)) { kind = 'draw'; title = 'Ничья'; }
+    else if (/^(Победа|Вы победили)/.test(t)) { kind = 'win'; title = 'Победа!'; }
+    else if (/^(Поражение|Вы сдались)/.test(t)) { kind = 'lose'; title = 'Поражение'; }
+    else if (/^Белые победили/.test(t)) { kind = 'win'; title = 'Белые победили!'; }
+    else if (/^Чёрные победили/.test(t)) { kind = 'win'; title = 'Чёрные победили!'; }
+    let sub = t.replace(/^(Победа[!:]?\s*|Поражение[.:]?\s*|Ничья:\s*|Белые победили:\s*|Чёрные победили:\s*)/, '');
+    sub = sub.charAt(0).toUpperCase() + sub.slice(1);
+    const log = G.log, caps = { w: 0, b: 0 }, chk = { w: 0, b: 0 };
+    log.forEach((x, i) => { const c = i % 2 ? 'b' : 'w'; if (x.includes(':')) caps[c]++; if (/[+#]$/.test(x)) chk[c]++; });
+    const stats = [['Ходов в партии', Math.ceil(log.length / 2)], ['Взятий', caps.w + caps.b], ['Шахов', chk.w + chk.b]];
+    const states = G.hist.concat([G.s]), moves = G.mv.slice(), san = log.slice(), cols = me ? ['Вы', 'Соперник'] : ['Белые', 'Чёрные'];
+    if (stopReview) { stopReview(); stopReview = null; }
+    Ladya.result.show({
+      kind, title, sub, stats,
+      buttons: [{ label: 'Новая партия', primary: true, fn: () => { if (mode === 'online') { setMode('online'); } else restart(); } }],
+      extra: el => { stopReview = Ladya.chessReview(el, { X, states, moves, san, cols, mine: me }); }
+    });
+  };
   const colorName = c => c === 'w' ? 'белые' : 'чёрные';
   const endState = () => {
     const s = G.s, lm = X.legal(s);
@@ -103,7 +133,7 @@ if (typeof Ladya !== 'undefined') Ladya.register('chess', function (root, api) {
   const checkOver = () => {
     const e = endState();
     if (!e) return;
-    G.over = overText(e); if (mode !== 'online') Ladya.comment.over(G.over);
+    G.over = overText(e);
     if (mode === 'cpu' && !G.rec) { G.rec = 1; N.record('chess', 'cpu', !e.win ? 'd' : e.win === G.side ? 'w' : 'l'); }
     if (mode === 'local' && !G.rec) { G.rec = 1; N.record('chess', 'local', 'd'); }
     if (mode === 'online' && M && M.color && M.status !== 'over') lob.push({ status: 'over', result: { win: e.win ? (e.win === 'w' ? M.a : M.b) : null, why: e.why } });
@@ -144,7 +174,7 @@ if (typeof Ladya !== 'undefined') Ladya.register('chess', function (root, api) {
     }
     cb.innerHTML = html;
     let st;
-    if (G.over) st = G.over;
+    if (G.over) { st = G.over; maybeShow(); }
     else if (busy) st = 'Компьютер думает…';
     else if (mode === 'cpu') st = s.turn === G.side ? (kc >= 0 ? 'Шах! Ваш ход' : 'Ваш ход') : 'Ход компьютера';
     else if (mode === 'local') st = (kc >= 0 ? 'Шах! ' : '') + 'Ходят ' + colorName(s.turn);
@@ -154,7 +184,7 @@ if (typeof Ladya !== 'undefined') Ladya.register('chess', function (root, api) {
     else st = s.turn === M.color ? (kc >= 0 ? 'Шах! Ваш ход' : 'Ваш ход') : 'Ход соперника';
     $('cs').textContent = st;
     $('ccap').innerHTML = captured();
-    $('mlist').innerHTML = G.log.reduce((a, m, i) => a + (i % 2 ? '' : `<span>${1 + i / 2}.</span>`) + `<span>${m}</span>`, '');
+    $('mlist').innerHTML = G.log.reduce((a, m, i) => a + (i % 2 ? '' : `<span>${1 + i / 2}.</span>`) + `<span>${Ladya.latinSan(m)}</span>`, '');
     $('mlist').scrollTop = 1e5;
     const on = mode === 'online';
     $('cfg-cpu').hidden = mode !== 'cpu';
@@ -276,13 +306,14 @@ if (typeof Ladya !== 'undefined') Ladya.register('chess', function (root, api) {
     else if (mode === 'local') { G = games.local = fresh(); draw(); }
   };
   $('cnew').onclick = restart;
+  if (Ladya.i18n) Ladya.i18n.onChange(() => { try { draw(); } catch (e) { } });
   $('cside').onchange = restart;
   $('ctc').onchange = () => { tcSel = $('ctc').value; Ladya.store(TCKEY, tcSel); if (mode === 'online') { draw(); return; } restart(); };
   $('clvl').onchange = e => { G.lvl = e.target.value; draw(); };
   $('cflip').onclick = () => { G.flip = !G.flip; draw(); };
-  const sure = (btn, fn) => () => {
-    if (Ladya.me.prefs().confirmResign && !btn.dataset.sure) { btn.dataset.sure = 1; btn.textContent = 'Точно сдаться?'; setTimeout(() => { delete btn.dataset.sure; btn.textContent = 'Сдаться'; }, 3000); return; }
-    delete btn.dataset.sure; btn.textContent = 'Сдаться'; fn();
+  const sure = (btn, fn) => async () => {
+    if (Ladya.me.prefs().confirmResign && !(await Ladya.result.resign())) return;
+    fn();
   };
   $('cresign').onclick = sure($('cresign'), () => {
     if (G.over) return;
@@ -292,7 +323,7 @@ if (typeof Ladya !== 'undefined') Ladya.register('chess', function (root, api) {
   $('cundo').onclick = () => {
     if (!G.hist.length || G.clk) return;
     job++; busy = false; promo = null; $('cpromo').hidden = true;
-    G.over = null; G.rec = 0; G.last = null; sel = -1; hint = null;
+    G.over = null; G.rec = 0; G.shown = 0; G.last = null; sel = -1; hint = null;
     if (mode === 'local') { G.s = G.hist.pop(); G.log.pop(); G.mv.pop(); draw(); return; }
     do { G.s = G.hist.pop(); G.log.pop(); G.mv.pop(); } while (G.hist.length && G.s.turn !== G.side);
     draw(); if (G.s.turn !== G.side) ai();
@@ -337,6 +368,7 @@ if (typeof Ladya !== 'undefined') Ladya.register('chess', function (root, api) {
   };
   const onMatch = (m, info) => {
     const color = m.a === info.me ? 'w' : m.b === info.me ? 'b' : null;
+    if (m.status === 'over' && !(M && M.id === m.id)) lastKey = 'o' + m.id;
     const had = !!games.online, before = games.online && games.online.mv.length;
     M = Object.assign({}, m, { me: info.me, names: info.names, color });
     if (mode !== 'online') return;

@@ -135,12 +135,21 @@ if (typeof Ladya !== 'undefined') Ladya.register('ships', function (root, api) {
   $('bgo').onclick = () => { if (G.mine.length < X.FLEET.length) return; G.phase = 'battle'; G.turn = 'me'; hover = -1; draw(); };
   $('bnew').onclick = fresh;
 
+  const finish = win => setTimeout(() => {
+    const n = G.n || 0, h = G.h || 0;
+    Ladya.result.show({
+      kind: win ? 'win' : 'lose', title: win ? 'Победа!' : 'Поражение',
+      sub: win ? 'Флот компьютера потоплен' : 'Компьютер потопил ваш флот',
+      stats: [['Выстрелов', n], ['Попаданий', h], ['Потоплено кораблей', G.k || 0], ['Ваших кораблей осталось', left(G.mine)]],
+      buttons: [{ label: 'Новая игра', primary: true, fn: fresh }]
+    });
+  }, 900);
   const foeTurn = () => {
     if (G.phase !== 'battle') return;
     const i = X.aim(G.foeShots, G.mine, $('blvl').value === '1');
     const r = X.fire(G.foeShots, G.mine, i);
     const name = `${'АБВГДЕЖЗИК'[i % 10]}${Math.floor(i / 10) + 1}`;
-    if (!left(G.mine)) { G.phase = 'over'; Ladya.net.record('ships', 'cpu', 'l'); G.msg = 'Компьютер потопил ваш флот'; draw(); return; }
+    if (!left(G.mine)) { G.phase = 'over'; Ladya.net.record('ships', 'cpu', 'l'); G.msg = 'Компьютер потопил ваш флот'; draw(); finish(false); return; }
     if (r === 'miss') { G.turn = 'me'; G.msg = `Компьютер промахнулся (${name}). Ваш выстрел`; draw(); return; }
     G.msg = `Компьютер: ${name} — ${r === 'sunk' ? 'убит' : 'ранен'}`; draw();
     setTimeout(foeTurn, 650);
@@ -149,7 +158,8 @@ if (typeof Ladya !== 'undefined') Ladya.register('ships', function (root, api) {
     const b = e.target.closest('.c'); if (!b || G.phase !== 'battle' || G.turn !== 'me') return;
     const i = +b.dataset.i; if (G.myShots[i]) return;
     const r = X.fire(G.myShots, G.foe, i);
-    if (!left(G.foe)) { G.phase = 'over'; Ladya.net.record('ships', 'cpu', 'w'); G.msg = 'Победа! Флот компьютера потоплен'; draw(); return; }
+    G.n = (G.n || 0) + 1; if (r !== 'miss') G.h = (G.h || 0) + 1; if (r === 'sunk') G.k = (G.k || 0) + 1;
+    if (!left(G.foe)) { G.phase = 'over'; Ladya.net.record('ships', 'cpu', 'w'); G.msg = 'Победа! Флот компьютера потоплен'; draw(); finish(true); return; }
     if (r === 'miss') { G.turn = 'foe'; G.msg = 'Мимо. Стреляет компьютер…'; draw(); setTimeout(foeTurn, 650); return; }
     G.msg = r === 'sunk' ? 'Убит! Стреляйте ещё' : 'Ранен! Стреляйте ещё'; draw();
   });

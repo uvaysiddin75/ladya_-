@@ -107,9 +107,15 @@ if (typeof Ladya !== 'undefined') Ladya.register('sudoku', function (root, api) 
     if (G.cur.every((v, i) => v === G.sol[i])) {
       G.done = true;
       Ladya.net.record('sudoku', 'solo', 'w');
-      const b = api.load(timeKey) || {}, lv = $('slvl').value;
-      if (!b[lv] || G.t < b[lv]) { b[lv] = G.t; api.store(timeKey, b); }
+      const b = api.load(timeKey) || {}, lv = $('slvl').value, rec = !b[lv] || G.t < b[lv];
+      if (rec) { b[lv] = G.t; api.store(timeKey, b); }
       best();
+      const g0 = G;
+      setTimeout(() => Ladya.result.show({
+        kind: 'win', title: 'Судоку решено!', sub: rec ? 'Новый рекорд на этой сложности!' : '',
+        stats: [['Время', fmt(g0.t)], ['Ошибок', g0.err], ['Подсказок', 3 - g0.hints]],
+        buttons: [{ label: 'Новая игра', primary: true, fn: fresh }]
+      }), 600);
     }
     draw();
   };

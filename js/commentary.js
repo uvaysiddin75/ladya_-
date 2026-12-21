@@ -45,3 +45,9 @@ Ladya.comment = (function () {
   return { chess, checkers, over };
 })();
 Ladya.chessSq = i => 'abcdefgh'[i & 7] + (8 - (i >> 3));
+
+// Запись хода латиницей для узбекского и английского: Кf3 → Nf3, Ф: → Qx
+Ladya.latinSan = function (t) {
+  if (!Ladya.i18n || Ladya.i18n.lang === 'ru') return t;
+  return String(t).replace(/Кр/g, 'K').replace(/Ф/g, 'Q').replace(/Л/g, 'R').replace(/С/g, 'B').replace(/К/g, 'N').replace(/:/g, 'x');
+};
