@@ -4,19 +4,51 @@ Ladya.voice = (function () {
   const muted0 = () => !Ladya.me.prefs().sound, rate = () => +Ladya.me.prefs().voiceRate || 1;
   const P = (window.claude && window.claude.use) ? window.claude.use('tts').then(t => { tts = t; ready = true; }).catch(() => { ready = true; }) : Promise.resolve();
   const synth = () => window.speechSynthesis || null;
-  const ruVoice = lg => { const s = synth(); if (!s) return null; const v = s.getVoices(); return v.find(x => x.lang && x.lang.toLowerCase().startsWith(lg || 'ru')) || null; };
+  const norm = l => String(l || '').toLowerCase().replace('_', '-');
+  // Узбекского голоса в браузерах обычно нет. Ближайшие по звучанию латиницы тюркские языки: турецкий, азербайджанский, казахский.
+  const CHAIN = { ru: ['ru'], en: ['en-us', 'en-gb', 'en'], uz: ['uz', 'tr', 'az', 'kk', 'ru'] };
+  const score = v => {
+    const n = v.name.toLowerCase();
+    return (/natural|neural|online/.test(n) ? 30 : 0) + (/google/.test(n) ? 12 : 0) + (/microsoft/.test(n) ? 8 : 0) + (v.localService ? 0 : 3) + (/female|aria|jenny|svetlana|dariya|madina|emel|zira|samantha|alena|milena/.test(n) ? 2 : 0);
+  };
+  const candidates = lg => {
+    const s = synth(); if (!s) return [];
+    const all = s.getVoices().filter(v => v.lang);
+    for (const k of CHAIN[lg] || [lg]) {
+      const c = all.filter(v => norm(v.lang).startsWith(k));
+      if (c.length) return c.sort((a, b) => score(b) - score(a));
+    }
+    return [];
+  };
+  const pickVoice = lg => {
+    const c = candidates(lg), want = Ladya.me.prefs().voice;
+    return (want && c.find(v => v.name === want)) || c[0] || null;
+  };
+  const list = lg => candidates(lg).map(v => ({ name: v.name, lang: v.lang }));
+  const curLang = () => (Ladya.i18n ? Ladya.i18n.lang : 'ru');
   const say = async (text, force) => {
     if ((!force && muted0()) || !text) return;
-    const I = Ladya.i18n, lg = I ? I.lang : 'ru'; if (I) text = I.tr(text);
+    const I = Ladya.i18n, lg = curLang(); if (I) text = I.tr(text);
     if (tts) {
       try { await tts.speak(text, { language: lg, rate: Math.max(0.7, Math.min(1.5, rate() * 0.95)) }); return; } catch (e) { if (e && (e.code === 'not_granted')) tts = null; else return; }
     }
     const s = synth(); if (!s) return;
-    try { s.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = I ? I.speechLang() : 'ru-RU'; const v = ruVoice(lg); if (v) u.voice = v; u.rate = rate() * 0.95; s.speak(u); } catch (e) { }
+    try {
+      s.cancel();
+      const v = pickVoice(lg);
+      const parts = String(text).replace(/\s+/g, ' ').split(/(?<=[.!?…])\s+/).filter(Boolean);
+      parts.forEach(t => {
+        const u = new SpeechSynthesisUtterance(t);
+        u.lang = v ? v.lang : (I ? I.speechLang() : 'ru-RU'); if (v) u.voice = v;
+        u.rate = Math.max(0.6, Math.min(1.6, rate() * 0.95)); u.pitch = 1.04; u.volume = 1;
+        s.speak(u);
+      });
+    } catch (e) { }
   };
   const stop = () => { try { tts && tts.stop(); } catch (e) { } try { synth() && synth().cancel(); } catch (e) { } };
   const setMuted = m => { Ladya.me.setPref('sound', !m); if (m) stop(); cbs.forEach(f => f(m)); };
-  return { say, stop, isMuted: muted0, setMuted, onMute: f => cbs.push(f), available: () => !!tts || !!synth() };
+  try { const s = synth(); if (s && s.addEventListener) s.addEventListener('voiceschanged', () => cbs.forEach(f => f(muted0()))); } catch (e) { }
+  return { say, stop, isMuted: muted0, setMuted, list, current: () => { const v = pickVoice(curLang()); return v ? v.name : ''; }, onMute: f => cbs.push(f), available: () => !!tts || !!synth() };
 })();
 
 Ladya.net = (function () {

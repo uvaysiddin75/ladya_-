@@ -103,7 +103,7 @@ if (typeof Ladya !== 'undefined') Ladya.register('chess', function (root, api) {
   const checkOver = () => {
     const e = endState();
     if (!e) return;
-    G.over = overText(e);
+    G.over = overText(e); if (mode !== 'online') Ladya.comment.over(G.over);
     if (mode === 'cpu' && !G.rec) { G.rec = 1; N.record('chess', 'cpu', !e.win ? 'd' : e.win === G.side ? 'w' : 'l'); }
     if (mode === 'local' && !G.rec) { G.rec = 1; N.record('chess', 'local', 'd'); }
     if (mode === 'online' && M && M.color && M.status !== 'over') lob.push({ status: 'over', result: { win: e.win ? (e.win === 'w' ? M.a : M.b) : null, why: e.why } });
@@ -214,7 +214,8 @@ if (typeof Ladya !== 'undefined') Ladya.register('chess', function (root, api) {
 
   const play = m => {
     if (G.clk) CK.press(G.clk, G.s.turn);
-    G.log.push(X.san(G.s, m));
+    const san0 = X.san(G.s, m); G.log.push(san0);
+    Ladya.comment.chess(G.s, m, san0);
     G.mv.push({ f: m.f, t: m.t, pr: m.pr || null });
     G.hist.push(G.s);
     G.s = X.make(G.s, m);
@@ -336,11 +337,12 @@ if (typeof Ladya !== 'undefined') Ladya.register('chess', function (root, api) {
   };
   const onMatch = (m, info) => {
     const color = m.a === info.me ? 'w' : m.b === info.me ? 'b' : null;
-    const before = games.online && games.online.mv.length;
+    const had = !!games.online, before = games.online && games.online.mv.length;
     M = Object.assign({}, m, { me: info.me, names: info.names, color });
     if (mode !== 'online') return;
     games.online = replay(m.moves, m, true);
     G = games.online; sel = -1;
+    if (had && G.mv.length > before) { const pv = G.hist[G.hist.length - 1], lm = G.mv[G.mv.length - 1]; if (pv && pv.turn !== color) { const mm = X.legal(pv).find(x => x.f === lm.f && x.t === lm.t && (x.pr || null) === (lm.pr || null)); if (mm) Ladya.comment.chess(pv, mm, G.log[G.log.length - 1]); } }
     if (m.status === 'over' && m.result) {
       const r = m.result;
       const why = r.why === 'resign' ? (color ? (r.win === info.me ? 'соперник сдался' : 'вы сдались') : 'сдача') : r.why === 'мат' ? 'мат' : r.why === 'время' ? 'время вышло' : r.why;

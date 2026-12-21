@@ -216,7 +216,7 @@ if (typeof Ladya !== 'undefined') Ladya.register('checkers', function (root, api
   const checkOver = () => {
     const e = endState(); if (!e) return;
     const me = mySide();
-    G.over = !e.win ? 'Ничья: ' + e.why : me ? (e.win === me ? 'Победа! ' : 'Поражение: ') + (e.win === me ? 'у соперника нет ходов' : 'у вас нет ходов') : (e.win === 1 ? 'Белые победили' : 'Чёрные победили');
+    G.over = !e.win ? 'Ничья: ' + e.why : me ? (e.win === me ? 'Победа! ' : 'Поражение: ') + (e.win === me ? 'у соперника нет ходов' : 'у вас нет ходов') : (e.win === 1 ? 'Белые победили' : 'Чёрные победили'); if (mode !== 'online') Ladya.comment.over(G.over);
     if (mode === 'cpu' && !G.rec) { G.rec = 1; N.record('checkers', 'cpu', !e.win ? 'd' : e.win === G.side ? 'w' : 'l'); }
     if (mode === 'online' && M && M.color && M.status !== 'over') lob.push({ status: 'over', result: { win: e.win ? (e.win === 1 ? M.a : M.b) : null, why: e.why } });
   };
@@ -311,6 +311,7 @@ if (typeof Ladya !== 'undefined') Ladya.register('checkers', function (root, api
     if (G.clk) CK.press(G.clk, SD(G.turn));
     G.hist.push({ b: G.b, turn: G.turn, quiet: G.quiet, last: G.last, reps: Object.assign({}, G.reps), mvn: G.mv.length });
     const kingMove = Math.abs(G.b[m.path[0]]) === 2 && !m.caps.length;
+    Ladya.comment.checkers(G.turn, m.path, m.caps.length, nm);
     G.b = X.apply(G.b, m); G.turn = -G.turn; G.last = m; G.mv.push(m.path.slice());
     G.quiet = kingMove ? G.quiet + 1 : 0;
     G.reps[key()] = (G.reps[key()] || 0) + 1;
@@ -404,10 +405,11 @@ if (typeof Ladya !== 'undefined') Ladya.register('checkers', function (root, api
   };
   const onMatch = (m, info) => {
     const color = m.a === info.me ? 1 : m.b === info.me ? -1 : 0;
-    const before = games.online ? games.online.mv.length : 0;
+    const had = !!games.online, before = games.online ? games.online.mv.length : 0;
     M = Object.assign({}, m, { me: info.me, names: info.names, color });
     if (mode !== 'online') return;
     games.online = replay(m.moves, m); G = games.online; sel = -1;
+    if (had && G.mv.length > before && G.last && G.hist.length) { const pv = G.hist[G.hist.length - 1]; if (pv && pv.turn !== color) Ladya.comment.checkers(pv.turn, G.last.path, G.last.caps.length, nm); }
     if (m.status === 'over' && m.result) {
       const r = m.result;
       const why = r.why === 'resign' ? (color ? (r.win === info.me ? 'соперник сдался' : 'вы сдались') : 'сдача') : r.why === 'мат' ? 'мат' : r.why === 'время' ? 'время вышло' : r.why;

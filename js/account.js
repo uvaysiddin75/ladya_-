@@ -1,6 +1,6 @@
 /* Аккаунты игроков на этом устройстве и настройки */
 Ladya.me = (function () {
-  const DEF = { sound: true, voiceRate: 1, board: 'coral', coords: true, dots: true, lvl: '3', confirmResign: true };
+  const DEF = { sound: true, commentary: true, voice: '', voiceRate: 1, board: 'coral', coords: true, dots: true, lvl: '3', confirmResign: true };
   const BOARDS = {
     coral: { n: 'Коралл', a: '#ffe9c9', b: '#e98a64' },
     wood: { n: 'Дерево', a: '#f0d9b5', b: '#b58863' },
@@ -151,6 +151,8 @@ Ladya.accountPage = function (el) {
     const s = M.prefs();
     $('acc-set').innerHTML = `<h3>Настройки</h3><div class="setgrid">
       <label class="check"><input type="checkbox" id="s-sound" ${s.sound ? 'checked' : ''}> Озвучка тренера и подсказок</label>
+      <label class="check"><input type="checkbox" id="s-comm" ${s.commentary !== false ? 'checked' : ''}> Голосовой комментатор ходов</label>
+      <label>Голос<select id="s-voice"><option value="">Автоматически (лучший)</option>${Ladya.voice ? Ladya.voice.list(Ladya.i18n ? Ladya.i18n.lang : 'ru').map(v => `<option value="${e(v.name)}"${s.voice === v.name ? ' selected' : ''}>${e(v.name)}</option>`).join('') : ''}</select></label>
       <label>Скорость голоса<select id="s-rate">${[[0.8, 'Медленно'], [1, 'Обычно'], [1.2, 'Быстро']].map(([v, n]) => `<option value="${v}"${+s.voiceRate === v ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
       <label>Сложность компьютера по умолчанию<select id="s-lvl">${[['1', 'Новичок'], ['2', 'Любитель'], ['3', 'Опытный'], ['4', 'Мастер']].map(([v, n]) => `<option value="${v}"${s.lvl === v ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
       <label class="check"><input type="checkbox" id="s-dots" ${s.dots ? 'checked' : ''}> Показывать, куда можно сходить</label>
@@ -196,6 +198,8 @@ Ladya.accountPage = function (el) {
     const t = ev.target;
     if (t.id === 's-sound') M.setPref('sound', t.checked);
     else if (t.id === 's-rate') M.setPref('voiceRate', +t.value);
+    else if (t.id === 's-comm') M.setPref('commentary', t.checked);
+    else if (t.id === 's-voice') M.setPref('voice', t.value);
     else if (t.id === 's-lvl') M.setPref('lvl', t.value);
     else if (t.id === 's-dots') M.setPref('dots', t.checked);
     else if (t.id === 's-coords') M.setPref('coords', t.checked);
@@ -205,5 +209,7 @@ Ladya.accountPage = function (el) {
   render();
   Ladya.net.cloud($('acc-cloud'));
   if (F && Ladya.adminPanel) Ladya.adminPanel($('acc-admin'));
+  if (Ladya.voice) Ladya.voice.onMute(() => { if (!el.hidden) settings(); });
+  if (Ladya.i18n) Ladya.i18n.onChange(() => { if (!el.hidden) settings(); });
   return { refresh: () => { msg = ''; editing = false; render(); } };
 };
