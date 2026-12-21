@@ -5,5 +5,5 @@ window.LADYA_FIREBASE = {
   apiKey: "",
   authDomain: "ladya-a02a4.firebaseapp.com",
   projectId: "ladya-a02a4",
-  appId: ""
+  appId: "1:190650659127:web:798a07633fcce13ef56ab2"
 };
