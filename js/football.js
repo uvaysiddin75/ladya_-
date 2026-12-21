@@ -4,8 +4,8 @@ Ladya.register('football', function (root, api) {
   const LVK = 'ladya-fb-lv', CPU = { easy: 1, mid: 4, hard: 8 };
   root.innerHTML = `
   <div class="fbwrap"><div class="fbc"><canvas id="fc" width="${W}" height="${H}" aria-label="Футбольное поле"></canvas><div class="overlay" id="fo"></div></div>
-    <div class="fbpads"><div class="fbpad" id="pad0"><button data-k="0l" aria-label="Игрок 1 влево">◀</button><button data-k="0r" aria-label="Игрок 1 вправо">▶</button><button data-k="0u" aria-label="Игрок 1 прыжок">▲</button><button data-k="0k" aria-label="Игрок 1 удар" class="kick">⚽</button></div>
-    <div class="fbpad" id="pad1"><button data-k="1l" aria-label="Игрок 2 влево">◀</button><button data-k="1r" aria-label="Игрок 2 вправо">▶</button><button data-k="1u" aria-label="Игрок 2 прыжок">▲</button><button data-k="1k" aria-label="Игрок 2 удар" class="kick">⚽</button></div></div></div>
+    <div class="fbpads"><div class="fbpad" id="pad0"><button data-k="0l" aria-label="Игрок 1 влево">◀</button><button data-k="0r" aria-label="Игрок 1 вправо">▶</button><button data-k="0u" aria-label="Игрок 1 прыжок">▲</button><button data-k="0d" aria-label="Игрок 1 рывок" class="dash">⚡</button><button data-k="0k" aria-label="Игрок 1 удар" class="kick">⚽</button></div>
+    <div class="fbpad" id="pad1"><button data-k="1l" aria-label="Игрок 2 влево">◀</button><button data-k="1r" aria-label="Игрок 2 вправо">▶</button><button data-k="1u" aria-label="Игрок 2 прыжок">▲</button><button data-k="1d" aria-label="Игрок 2 рывок" class="dash">⚡</button><button data-k="1k" aria-label="Игрок 2 удар" class="kick">⚽</button></div></div></div>
   <div class="panel">
     <div class="status" id="fs"></div>
     <div class="fbheroes"><div><canvas id="h0" width="90" height="120"></canvas><b id="n0">Игрок 1</b><small id="l0"></small></div><div><canvas id="h1" width="90" height="120"></canvas><b id="n1">Игрок 2</b><small id="l1"></small></div></div>
@@ -14,7 +14,7 @@ Ladya.register('football', function (root, api) {
     <label>Время матча<select id="fdur"><option value="60">1 минута</option><option value="90" selected>1,5 минуты</option><option value="120">2 минуты</option></select></label>
     <div class="row"><button class="btn" id="fgo">Старт</button><button class="btn ghost" id="fpause">Пауза</button></div>
     <button class="mini-btn ghost" id="freset">Сбросить уровни героев</button>
-    <p class="note"><b>Игрок 1:</b> A и D — бег, W — прыжок, пробел — удар.<br><b>Игрок 2:</b> стрелки ← → — бег, ↑ — прыжок, Enter — удар.<br>На телефоне играйте кнопками под полем. После каждого матча герои становятся сильнее и меняют облик: победитель растёт быстрее.</p>
+    <p class="note"><b>Игрок 1:</b> A и D — бег, W — прыжок, S — рывок, пробел — удар.<br><b>Игрок 2:</b> стрелки ← → — бег, ↑ — прыжок, ↓ — рывок, Enter — удар.<br><b>Сильный удар:</b> зажмите кнопку удара и отпустите. Удар с прыжком (↑ или W) летит навесом. Подбирайте шары-усиления: скорость, мега-удар и заморозка соперника.<br>На телефоне играйте кнопками под полем (⚽ можно зажимать). После каждого матча герои становятся сильнее и меняют облик: победитель растёт быстрее.</p>
   </div>`;
   if (!CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h) { this.rect(x, y, w, h); };
   const $ = id => root.querySelector('#' + id), cv = $('fc'), g = cv.getContext('2d');
@@ -29,9 +29,9 @@ Ladya.register('football', function (root, api) {
   const TITLE = ['Новичок', 'Любитель', 'Нападающий', 'Звезда двора', 'Капитан', 'Профи', 'Легенда района', 'Чемпион', 'Суперзвезда', 'Король поля'];
 
   // ---- состояние ----
-  const state = { mode: 'duo', run: 'ready', t: 90, tick: 0, score: [0, 0], shots: [0, 0], gold: false, goalT: 0, last: -1, banner: '', bannerT: 0, shake: 0, over: false };
-  let P = [], ball, parts = [], trail = [], keys = {}, touch = {}, prevKick = [false, false], clouds = [], crowd = [], raf = 0, lastT = 0, acc = 0, hidden = false, netWave = [0, 0], flash = 0;
-  const mkP = i => { const lv = lvOf(i), s = stats(lv); return { i, x: i ? W - 190 : 190, y: G, vx: 0, vy: 0, face: i ? -1 : 1, lv, st: s, kick: 0, cd: 0, run: 0, onG: true, jumpHeld: false }; };
+  const state = { mode: 'duo', run: 'ready', t: 90, tick: 0, score: [0, 0], shots: [0, 0], gold: false, goalT: 0, last: -1, banner: '', bannerT: 0, shake: 0, over: false, streak: [0, 0], banner2: '', orb: null, rp: null };
+  let P = [], ball, parts = [], trail = [], keys = {}, touch = {}, prevKick = [false, false], clouds = [], crowd = [], raf = 0, lastT = 0, acc = 0, hidden = false, netWave = [0, 0], flash = 0, rec = [], prevDash = [false, false], held = [0, 0];
+  const mkP = i => { const lv = lvOf(i), s = stats(lv); return { i, x: i ? W - 190 : 190, y: G, vx: 0, vy: 0, face: i ? -1 : 1, lv, st: s, kick: 0, cd: 0, run: 0, onG: true, jumpHeld: false, charge: 0, charging: false, pw: 1, lob: false, dash: 0, dashCd: 0, speedT: 0, mega: false, freezeT: 0 }; };
   const newBall = () => ({ x: W / 2, y: 150, vx: 0, vy: 0, rot: 0 });
   const reset = kick => { P = [mkP(0), mkP(1)]; ball = newBall(); trail = []; if (kick !== undefined) ball.vx = kick ? -1.2 : 1.2; };
   for (let i = 0; i < 5; i++) clouds.push({ x: Math.random() * W, y: 24 + Math.random() * 60, s: 0.6 + Math.random() * 0.8, v: 0.1 + Math.random() * 0.15 });
@@ -49,32 +49,46 @@ Ladya.register('football', function (root, api) {
   const sWhistle = () => { tone(1900, 0.28, 'sine', 0.12, 2100); setTimeout(() => tone(1900, 0.4, 'sine', 0.12, 2100), 320); };
 
   // ---- ввод ----
-  const MAP = { KeyA: '0l', KeyD: '0r', KeyW: '0u', Space: '0k', KeyF: '0k', ArrowLeft: '1l', ArrowRight: '1r', ArrowUp: '1u', Enter: '1k', Slash: '1k', Numpad0: '1k' };
-  const on = (c, v) => { const k = MAP[c]; if (!k) return false; keys[k] = v; return true; };
+  const MAP = { KeyA: '0l', KeyD: '0r', KeyW: '0u', Space: '0k', KeyF: '0k', KeyS: '0d', ArrowDown: '1d', ArrowLeft: '1l', ArrowRight: '1r', ArrowUp: '1u', Enter: '1k', Slash: '1k', Numpad0: '1k' };
+  const latch = {}; const on = (c, v) => { const k = MAP[c]; if (!k) return false; keys[k] = v; if (v) latch[k] = true; return true; };
   addEventListener('keydown', e => { if (!api.active() || (e.target.closest && e.target.closest('input,select,textarea,button'))) return; if (on(e.code, true)) e.preventDefault(); if (e.code === 'KeyP') pause(); });
   addEventListener('keyup', e => { if (on(e.code, false) && api.active()) e.preventDefault(); });
   addEventListener('blur', () => { keys = {}; touch = {}; if (state.run === 'play') pause(true); });
   root.querySelectorAll('.fbpad button').forEach(b => {
-    const k = b.dataset.k, dn = e => { e.preventDefault(); touch[k] = true; if (b.setPointerCapture) try { b.setPointerCapture(e.pointerId); } catch (x) { } }, up = () => { touch[k] = false; };
+    const k = b.dataset.k, dn = e => { e.preventDefault(); touch[k] = true; latch[k] = true; if (b.setPointerCapture) try { b.setPointerCapture(e.pointerId); } catch (x) { } }, up = () => { touch[k] = false; };
     b.addEventListener('pointerdown', dn); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => b.addEventListener(ev, up));
     b.addEventListener('contextmenu', e => e.preventDefault());
   });
   const inp = i => {
-    const k = n => keys[i + n] || touch[i + n];
+    const k = n => keys[i + n] || touch[i + n] || latch[i + n];
     if (state.mode === 'cpu' && i === 1) return ai();
-    return { dir: (k('r') ? 1 : 0) - (k('l') ? 1 : 0), jump: !!k('u'), kick: !!k('k') };
+    const r = { dir: (k('r') ? 1 : 0) - (k('l') ? 1 : 0), jump: !!k('u'), kick: !!k('k'), dash: !!k('d'), ai: false };
+    latch[i + 'u'] = latch[i + 'k'] = latch[i + 'd'] = false;
+    return r;
   };
-  // компьютер
+  // компьютер: ставит себя между мячом и воротами, бьёт со своей стороны и целится в ворота соперника
+  const land = () => { let x = ball.x, y = ball.y, vx = ball.vx, vy = ball.vy; for (let n = 0; n < 90; n++) { vy += 0.32; x += vx; y += vy; if (y > G - BR) return { x: clamp(x, 20, W - 20), t: n }; } return { x: clamp(x, 20, W - 20), t: 90 }; };
+  let aiT = 0, aiPlan = { dir: 0, jump: false };
   const ai = () => {
-    const p = P[1], lv = p.lv, react = lv <= 1 ? 0.55 : lv <= 4 ? 0.8 : 0.96, own = W - 14;
-    const bx = ball.x + ball.vx * (lv <= 1 ? 4 : 10), out = { dir: 0, jump: false, kick: false };
-    const defend = bx < W / 2 - 40;
-    const tx = defend ? W - 150 : bx + 26;
-    if (Math.random() < react) out.dir = Math.abs(p.x - tx) < 8 ? 0 : (tx > p.x ? 1 : -1);
-    const dx = ball.x - p.x, dy = p.y - ball.y;
-    if (Math.abs(dx) < 70 && dy > 30 && dy < 160 && ball.vy > -2 && Math.random() < react) out.jump = true;
-    if (Math.abs(dx) < 54 && dy < 80 && dx < 12 && Math.random() < (lv <= 1 ? 0.35 : 0.8)) out.kick = true;
-    if (p.x > ball.x + 4 && dx > -80 && !defend) out.dir = -1;
+    const p = P[1], lv = p.lv, react = lv <= 1 ? 0.5 : lv <= 4 ? 0.75 : lv <= 7 ? 0.9 : 0.97, out = { dir: 0, jump: false, kick: false, dash: false, ai: true, pw: 0.8 };
+    if (p.freezeT > 0) return out;
+    const L0 = land(), bx = L0.x, dx = ball.x - p.x, dy = p.y - ball.y;
+    const behind = ball.x > p.x + 6;           // мяч ближе к моим воротам, чем я
+    const danger = ball.x > W * 0.55 && ball.vx > 0.5;
+    let tx;
+    if (behind) tx = W - 90;                   // отходим к воротам и закрываем их
+    else if (danger && ball.x < p.x + 140 && Math.abs(dx) < 220) tx = bx + 30;
+    else tx = bx + 30 - (lv > 4 ? 6 : 0);      // заходим к мячу справа, чтобы бить влево
+    if (ball.x > W - 120 && ball.y < G - GH) tx = W - 120;
+    if (--aiT <= 0) { aiT = lv <= 1 ? 7 : 3; aiPlan = { dir: Math.random() < react ? (Math.abs(p.x - tx) < 7 ? 0 : (tx > p.x ? 1 : -1)) : 0, jump: false }; }
+    out.dir = aiPlan.dir;
+    if (lv >= 5 && Math.abs(p.x - tx) > 160 && p.dashCd <= 0 && Math.random() < 0.05) out.dash = true;
+    // прыжок за мячом в воздухе
+    if (Math.abs(dx) < 62 && dy > 40 && dy < 150 && ball.vy > -1 && Math.random() < react) out.jump = true;
+    // удар: когда мяч у ноги спереди
+    const foot = Math.hypot(ball.x - (p.x - 26), ball.y - (p.y - 16));
+    if (foot < BR + 34 && p.cd <= 0 && Math.random() < (lv <= 1 ? 0.4 : 0.85)) { out.kick = true; out.shot = true; out.pw = ball.x < W * 0.45 ? 1.25 : ball.x < W * 0.7 ? 1.0 : 0.8; out.lob = ball.x < W * 0.55 && lv >= 4; }
+    if (!behind && p.x > ball.x - 2 && dx > -80) out.dir = -1;
     return out;
   };
 
@@ -83,27 +97,52 @@ Ladya.register('football', function (root, api) {
   const burst = (x, y, n, cols, sp, life) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = Math.random() * sp; parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 2, l: life * (0.6 + Math.random() * 0.6), m: life, c: cols[i % cols.length], s: 3 + Math.random() * 4 }); } };
   const stepPlayer = (p, c) => {
     const s = p.st;
-    p.vx += (c.dir * s.sp - p.vx) * (p.onG ? 0.32 : 0.12); p.x = clamp(p.x + p.vx, 22, W - 22);
+    if (p.freezeT > 0) { p.freezeT--; c = { dir: 0, jump: false, kick: false, dash: false }; p.charging = false; }
+    const spd = s.sp * (p.speedT > 0 ? 1.35 : 1); if (p.speedT > 0) p.speedT--;
+    p.vx += (c.dir * spd - p.vx) * (p.onG ? 0.32 : 0.12);
     if (c.dir) p.face = c.dir;
+    // рывок
+    const pd = prevDash[p.i]; prevDash[p.i] = c.dash;
+    if (c.dash && !pd && p.dashCd <= 0 && p.onG) { p.dash = 11; p.dashCd = 80; p.vx = p.face * spd * 2.5; burst(p.x, G, 10, ['#e8d6c4', '#fff'], 3, 14); tone(220, 0.14, 'sawtooth', 0.05, 110); }
+    if (p.dash > 0) { p.dash--; p.vx = p.face * spd * 2.3; if (p.dash % 3 === 0) burst(p.x - p.face * 14, G - 2, 2, ['#e8d6c4'], 1.5, 12); }
+    if (p.dashCd > 0) p.dashCd--;
+    p.x = clamp(p.x + p.vx, 22, W - 22);
     if (c.jump && p.onG) { p.vy = -s.jump; p.onG = false; tone(300, 0.1, 'sine', 0.05, 520); }
     p.vy += 0.62; p.y += p.vy; if (p.y >= G) { p.y = G; p.vy = 0; p.onG = true; } else p.onG = false;
     p.run += Math.abs(p.vx) * 0.09;
     if (p.cd > 0) p.cd--;
-    const pk = prevKick[p.i]; prevKick[p.i] = c.kick;
-    if (c.kick && !pk && p.cd <= 0) { p.kick = 14; p.cd = 26; p.hit = true; }
+    // удар: зажмите и отпустите — сильнее; компьютер бьёт сразу
+    const hv = held[p.i]; held[p.i] = c.kick;
+    if (c.ai) { if (c.kick && p.cd <= 0) { p.kick = 14; p.cd = 26; p.hit = true; p.pw = c.pw; p.lob = !!c.lob; } }
+    else {
+      if (c.kick && !hv && !p.charging) { p.charging = true; p.charge = 0; }
+      if (p.charging && c.kick) p.charge = Math.min(40, p.charge + 1);
+      if (p.charging && !c.kick) { p.charging = false; p.kick = 14; p.cd = 24; p.hit = true; p.pw = 0.7 + 0.65 * p.charge / 40; p.lob = !!c.jump; p.charge = 0; }
+    }
     if (p.kick > 0) {
       p.kick--;
       if (p.hit && p.kick <= 10) {
         p.hit = false;
-        const fx = p.x + p.face * 26, fy = p.y - 16, dx = ball.x - fx, dy = ball.y - fy, d = Math.hypot(dx, dy);
+        const fx = p.x + p.face * 26, fy = p.y - 16, d = Math.hypot(ball.x - fx, ball.y - fy);
         if (d < BR + 36) {
           const up = clamp((fy - ball.y) / 40, -0.4, 1);
-          ball.vx = p.face * s.kp * (0.85 + 0.25 * (1 - Math.abs(up))) + p.vx * 0.4;
-          ball.vy = -s.kp * (0.32 + 0.38 * Math.max(0, up)) - 1.2;
-          p.shot = true; state.shots[p.i]++; sKick(s.kp); burst(ball.x, ball.y, 6, ['#fff', '#ffd84a'], 3, 16); flash = 3;
+          let pw = p.pw; if (p.mega) { pw *= 1.55; p.mega = false; burst(ball.x, ball.y, 24, ['#ff5a36', '#ffd84a', '#fff'], 7, 26); state.shake = 8; }
+          const kp = s.kp * pw;
+          ball.vx = p.face * kp * (0.85 + 0.25 * (1 - Math.abs(up))) + p.vx * 0.4;
+          ball.vy = -kp * (0.32 + 0.38 * Math.max(0, up)) - 1.2 - (p.lob ? kp * 0.55 : 0);
+          if (p.lob) ball.vx *= 0.8;
+          state.shots[p.i]++; sKick(kp); burst(ball.x, ball.y, 5 + Math.round(pw * 5), ['#fff', '#ffd84a'], 2 + pw * 2, 16); flash = 3; if (pw > 1.1) state.shake = Math.max(state.shake, 4);
         }
       }
     }
+    // усиления
+    const o = state.orb;
+    if (o && Math.hypot(p.x - o.x, p.y - 44 - o.y) < 40) {
+      state.orb = null; tone(660, 0.25, 'triangle', 0.1, 1320); burst(o.x, o.y, 22, [o.c, '#fff'], 5, 30);
+      if (o.type === 0) p.speedT = 420; else if (o.type === 1) p.mega = true; else P[1 - p.i].freezeT = 100;
+      state.banner2 = ['Скорость!', 'Мега-удар!', 'Заморозка!'][o.type]; state.b2T = 70;
+    }
+    // герой сам по себе: игроки толкают друг друга рывком
   };
   const hitCircle = (cx, cy, r, vx, vy, e) => {
     const dx = ball.x - cx, dy = ball.y - cy, d = Math.hypot(dx, dy), m = r + BR;
@@ -130,10 +169,12 @@ Ladya.register('football', function (root, api) {
     return scored;
   };
   const goal = scorer => {
-    state.score[scorer]++; state.run = 'goal'; state.goalT = 110; state.shake = 16; state.last = scorer;
-    state.banner = 'ГОЛ!'; state.bannerT = 110; sGoal(); burst(scorer ? 40 : W - 40, G - 50, 60, ['#ffd84a', '#ff5a36', '#fff', '#2bb8a4', '#59b7f0'], 9, 80);
-    netWave[scorer ? 0 : 1] = 28;
-    if (Ladya.voice && Ladya.voice.say) Ladya.voice.say('Гол!');
+    state.score[scorer]++; state.run = 'goal'; state.goalT = 300; state.shake = 16; state.last = scorer;
+    state.streak[scorer]++; state.streak[1 - scorer] = 0;
+    state.banner = 'ГОЛ!'; state.bannerT = 70; state.banner2 = state.streak[scorer] === 2 ? 'Дубль!' : state.streak[scorer] >= 3 ? 'Хет-трик!' : ''; state.b2T = 70;
+    sGoal(); burst(scorer ? 40 : W - 40, G - 50, 70, ['#ffd84a', '#ff5a36', '#fff', '#2bb8a4', '#59b7f0'], 9, 80);
+    netWave[scorer ? 0 : 1] = 28; state.rp = rec.slice(-110); state.orb = null;
+    if (Ladya.voice && Ladya.voice.say) Ladya.voice.say(state.streak[scorer] >= 3 ? 'Хет-трик!' : 'Гол!');
     hud();
   };
   const stepBall = () => {
@@ -154,18 +195,24 @@ Ladya.register('football', function (root, api) {
     if (state.run === 'play') {
       for (let i = 0; i < 2; i++) stepPlayer(P[i], inp(i));
       const a = P[0], b = P[1], dx = b.x - a.x;
-      if (Math.abs(dx) < 36 && Math.abs(a.y - b.y) < 70) { const push = (36 - Math.abs(dx)) / 2 * Math.sign(dx || 1); a.x -= push; b.x += push; }
-      for (const p of P) for (const [cx, cy, r] of circles(p)) hitCircle(cx, cy, r, p.vx, p.vy, 0.55);
+      if (Math.abs(dx) < 36 && Math.abs(a.y - b.y) < 70) { const push = (36 - Math.abs(dx)) / 2 * Math.sign(dx || 1); const bump = (a.dash > 0 ? 1.8 : 1) / (b.dash > 0 ? 1.8 : 1); a.x -= push * (b.dash > 0 ? 1.8 : 1); b.x += push * (a.dash > 0 ? 1.8 : 1); }
+      for (const p of P) for (const [cx, cy, r] of circles(p)) { const hit = hitCircle(cx, cy, r, p.vx, p.vy, 0.55); if (hit && cy < p.y - 60 && !p.onG && Math.abs(ball.vx) < 9) ball.vx += p.face * 2.2; }
       const sc = stepBall(); if (sc >= 0) goal(sc);
+      rec.push({ b: [ball.x, ball.y, ball.rot], p: P.map(q => [q.x, q.y, q.face, q.run, q.kick, q.onG, q.vx, q.lv, q.i, q.dash]) }); if (rec.length > 130) rec.shift();
+      if (!state.orb && state.tick % 660 === 330) state.orb = { x: 200 + Math.random() * 400, y: 190, type: Math.floor(Math.random() * 3), c: '#fff', t: 0 }, state.orb.c = ['#2bb8a4', '#ff5a36', '#59b7f0'][state.orb.type];
+      if (state.orb) state.orb.t++;
       if (state.tick % 60 === 0) { state.t--; if (state.t <= 10 && state.t > 0) tone(880, 0.06, 'square', 0.04); hud(); if (state.t <= 0) endTime(); }
     } else if (state.run === 'goal') {
-      ball.vy += 0; stepBall(); P.forEach(p => { p.vx *= 0.9; p.x += p.vx; });
-      const w = P[state.last]; if (w.y >= G && state.tick % 24 === 0) w.vy = -7; w.vy += 0.62; w.y = Math.min(G, w.y + w.vy); if (w.y >= G) w.vy = 0;
-      if (--state.goalT <= 0) { if (state.gold || state.t <= 0 && state.score[0] !== state.score[1]) return finish(); reset(state.last); state.run = 'play'; state.banner = ''; }
+      const replay = state.goalT <= 220 && state.rp && state.rp.length;
+      if (!replay) {
+        stepBall(); P.forEach(p => { p.vx *= 0.9; p.x += p.vx; });
+        const w = P[state.last]; if (w.y >= G && state.tick % 24 === 0) w.vy = -7; w.vy += 0.62; w.y = Math.min(G, w.y + w.vy); if (w.y >= G) w.vy = 0;
+      } else if ((keys['0k'] || touch['0k'] || keys['1k'] || touch['1k']) && state.goalT > 6 && state.goalT < 215) state.goalT = 6;
+      if (--state.goalT <= 0) { state.rp = null; if (state.gold || state.t <= 0 && state.score[0] !== state.score[1]) return finish(); reset(state.last); state.run = 'play'; state.banner = ''; }
     }
     parts.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += 0.25; p.l--; if (p.y > G + 6) { p.y = G + 6; p.vy *= -0.4; p.vx *= 0.8; } });
     parts = parts.filter(p => p.l > 0);
-    if (state.shake > 0) state.shake -= 0.7; if (state.bannerT > 0) state.bannerT--; if (flash > 0) flash--;
+    if (state.shake > 0) state.shake -= 0.7; if (state.bannerT > 0) state.bannerT--; if (state.b2T > 0) state.b2T--; if (flash > 0) flash--;
     netWave[0] = Math.max(0, netWave[0] - 1); netWave[1] = Math.max(0, netWave[1] - 1);
     clouds.forEach(c => { c.x += c.v; if (c.x > W + 80) c.x = -80; });
   };
@@ -194,6 +241,8 @@ Ladya.register('football', function (root, api) {
     const lv = p.lv, k = KIT[p.i], sc = (big ? 1 : 1) * (1 + 0.012 * (lv - 1));
     c.save(); c.translate(p.x, p.y); c.scale(p.face * sc, sc);
     if (!big) { c.fillStyle = 'rgba(0,0,0,.22)'; c.beginPath(); c.ellipse(0, 2, 24 - (G - p.y) * 0.05, 6, 0, 0, 6.28); c.fill(); }
+    if (p.speedT > 0 || p.dash > 0) { c.strokeStyle = 'rgba(43,184,164,.7)'; c.lineWidth = 3; for (let q = 0; q < 3; q++) { c.beginPath(); c.moveTo(-18 - q * 6, -70 + q * 20); c.lineTo(-44 - q * 10, -70 + q * 20); c.stroke(); } }
+    if (p.mega) { const gr2 = c.createRadialGradient(22, -14, 2, 22, -14, 26); gr2.addColorStop(0, 'rgba(255,200,60,.95)'); gr2.addColorStop(1, 'rgba(255,90,54,0)'); c.fillStyle = gr2; c.beginPath(); c.arc(22, -14, 26, 0, 6.28); c.fill(); }
     if (lv >= 9) { const gr = c.createRadialGradient(0, -48, 10, 0, -48, 70); gr.addColorStop(0, 'rgba(255,216,74,.55)'); gr.addColorStop(1, 'rgba(255,216,74,0)'); c.fillStyle = gr; c.beginPath(); c.arc(0, -48, 70, 0, 6.28); c.fill(); }
     if (lv >= 7) { const f = Math.sin(p.run * 1.4) * 6; c.fillStyle = lv >= 9 ? '#ffd84a' : '#7a5cff'; c.beginPath(); c.moveTo(-6, -62); c.quadraticCurveTo(-34 - f - Math.abs(p.vx) * 2, -44, -36 - f - Math.abs(p.vx) * 3, -14); c.lineTo(-8, -34); c.closePath(); c.fill(); }
     const sw = p.onG ? Math.sin(p.run) * 0.75 : 0.5, kt = p.kick > 0 ? p.kick / 14 : 0;
@@ -220,6 +269,7 @@ Ladya.register('football', function (root, api) {
     if (lv >= 3) { c.fillStyle = '#fff'; c.fillRect(-15, -86, 30, 5); c.fillStyle = k.shirt; c.fillRect(-15, -84, 30, 2); }
     if (lv >= 9) { c.fillStyle = '#ffd84a'; c.beginPath(); c.moveTo(-12, -92); c.lineTo(-12, -104); c.lineTo(-6, -97); c.lineTo(0, -108); c.lineTo(6, -97); c.lineTo(12, -104); c.lineTo(12, -92); c.closePath(); c.fill(); }
     c.fillStyle = '#1a1238'; c.beginPath(); c.arc(7, -77, 2.4, 0, 6.28); c.fill();
+    if (p.freezeT > 0) { c.fillStyle = 'rgba(140,210,255,.55)'; c.strokeStyle = '#d8f2ff'; c.lineWidth = 3; c.beginPath(); c.roundRect(-26, -100, 52, 108, 10); c.fill(); c.stroke(); }
     c.strokeStyle = '#a5532f'; c.lineWidth = 1.5; c.beginPath(); c.arc(8, -72, 4, 0.2, 2.5); c.stroke();
     c.restore();
   };
@@ -233,7 +283,7 @@ Ladya.register('football', function (root, api) {
     g.fillStyle = '#fff'; g.fillRect(0, barY - 3, GW + 4, 6); g.beginPath(); g.arc(GW + 2, barY, 5, 0, 6.28); g.fill(); g.fillRect(GW - 2, barY, 5, GH);
     g.restore();
   };
-  const draw = () => {
+  const drawScene = () => {
     g.save();
     if (state.shake > 0) g.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
     const sky = g.createLinearGradient(0, 0, 0, G); sky.addColorStop(0, '#59b7f0'); sky.addColorStop(1, '#cfeaff'); g.fillStyle = sky; g.fillRect(-20, -20, W + 40, G + 20);
@@ -257,6 +307,13 @@ Ladya.register('football', function (root, api) {
     const sh = clamp(1 - (G - ball.y) / 260, 0.3, 1); g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(ball.x, G + 2, BR * sh * 1.1, 4 * sh, 0, 0, 6.28); g.fill();
     // герои сзади/спереди по y
     P.slice().sort((a, b) => a.y - b.y).forEach(p => hero(g, p));
+    P.forEach(p => {
+      if (p.charging) { g.fillStyle = 'rgba(26,18,56,.75)'; g.fillRect(p.x - 21, p.y - 128, 42, 8); g.fillStyle = p.charge > 34 ? '#ff5a36' : p.charge > 18 ? '#ffd84a' : '#2bb8a4'; g.fillRect(p.x - 20, p.y - 127, 40 * p.charge / 40, 6); }
+      if (p.dashCd > 0) { g.fillStyle = 'rgba(26,18,56,.55)'; g.fillRect(p.x - 15, G + 8, 30, 4); g.fillStyle = '#59b7f0'; g.fillRect(p.x - 15, G + 8, 30 * (1 - p.dashCd / 80), 4); }
+      if (p.mega) { g.font = '16px sans-serif'; g.textAlign = 'center'; g.fillText('🚀', p.x, p.y - 112); }
+      if (p.speedT > 0) { g.font = '16px sans-serif'; g.textAlign = 'center'; g.fillText('⚡', p.x, p.y - 112); }
+    });
+    const o = state.orb; if (o) { const by = o.y + Math.sin(o.t / 14) * 7, gr = g.createRadialGradient(o.x, by, 2, o.x, by, 30); gr.addColorStop(0, o.c); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.arc(o.x, by, 30, 0, 6.28); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(o.x, by, 15, 0, 6.28); g.fill(); g.font = '18px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(['⚡', '🚀', '🧊'][o.type], o.x, by + 1); g.textBaseline = 'alphabetic'; }
     g.save(); g.translate(ball.x, ball.y); g.rotate(ball.rot); g.fillStyle = '#fff'; g.beginPath(); g.arc(0, 0, BR, 0, 6.28); g.fill(); g.strokeStyle = '#222'; g.lineWidth = 1.2; g.stroke();
     g.fillStyle = '#222'; g.beginPath(); for (let i = 0; i < 5; i++) { const a = i / 5 * 6.28 - 1.57; g.lineTo(Math.cos(a) * 5, Math.sin(a) * 5); } g.closePath(); g.fill();
     for (let i = 0; i < 5; i++) { const a = i / 5 * 6.28 - 1.57; g.beginPath(); g.moveTo(Math.cos(a) * 5, Math.sin(a) * 5); g.lineTo(Math.cos(a) * 12, Math.sin(a) * 12); g.stroke(); }
@@ -272,7 +329,20 @@ Ladya.register('football', function (root, api) {
     g.fillStyle = 'rgba(26,18,56,.8)'; g.beginPath(); g.roundRect(10, 10, g.measureText(n0).width + 20, 24, 12); g.fill(); g.beginPath(); g.roundRect(W - 20 - g.measureText(n1).width, 10, g.measureText(n1).width + 20, 24, 12); g.fill();
     g.textAlign = 'left'; g.fillStyle = '#ff9a7a'; g.fillText(n0, 20, 26); g.textAlign = 'right'; g.fillStyle = '#9db8ff'; g.fillText(n1, W - 20, 26);
     if (state.bannerT > 0 && state.banner) { const s = 1 + Math.sin(state.bannerT / 6) * 0.06; g.save(); g.translate(W / 2, 170); g.scale(s, s); g.font = '700 64px Unbounded,sans-serif'; g.textAlign = 'center'; g.lineWidth = 8; g.strokeStyle = '#1a1238'; g.strokeText(L(state.banner), 0, 0); g.fillStyle = '#ffd84a'; g.fillText(L(state.banner), 0, 0); g.restore(); }
+    if (state.b2T > 0 && state.banner2) { g.save(); g.translate(W / 2, state.run === 'goal' ? 214 : 150); g.font = '700 30px Unbounded,sans-serif'; g.textAlign = 'center'; g.lineWidth = 6; g.strokeStyle = '#1a1238'; g.strokeText(L(state.banner2), 0, 0); g.fillStyle = '#fff'; g.fillText(L(state.banner2), 0, 0); g.restore(); }
     g.restore();
+  };
+  const draw = () => {
+    const rp = state.run === 'goal' && state.goalT <= 220 && state.rp && state.rp.length ? state.rp : null;
+    if (!rp) return drawScene();
+    const f = rp[Math.min(rp.length - 1, Math.floor((220 - state.goalT) / 2))];
+    const sp = P, sb = ball, st = trail; trail = [];
+    P = f.p.map(a => ({ x: a[0], y: a[1], face: a[2], run: a[3], kick: a[4], onG: a[5], vx: a[6], lv: a[7], i: a[8], dash: a[9] })); ball = { x: f.b[0], y: f.b[1], rot: f.b[2], vx: 0, vy: 0 };
+    drawScene(); P = sp; ball = sb; trail = st;
+    g.fillStyle = 'rgba(40,20,90,.14)'; g.fillRect(0, 0, W, H);
+    const bl = Math.floor(state.tick / 20) % 2; g.fillStyle = bl ? '#ff5a36' : '#fff'; g.beginPath(); g.arc(34, 80, 8, 0, 6.28); g.fill();
+    g.font = '700 22px Unbounded,sans-serif'; g.textAlign = 'left'; g.lineWidth = 5; g.strokeStyle = '#1a1238'; g.strokeText(L('ПОВТОР'), 50, 88); g.fillStyle = '#fff'; g.fillText(L('ПОВТОР'), 50, 88);
+    g.font = '600 12px Manrope,sans-serif'; g.fillStyle = '#fff'; g.fillText(L('Нажмите «Удар», чтобы пропустить'), 22, 112);
   };
   const heroes = () => {
     [0, 1].forEach(i => {
@@ -294,7 +364,7 @@ Ladya.register('football', function (root, api) {
   };
   const run = () => { if (!raf) { lastT = performance.now(); raf = requestAnimationFrame(loop); } };
   const start = () => {
-    state.mode = $('fmode').value; state.t = +$('fdur').value; state.score = [0, 0]; state.shots = [0, 0]; state.gold = false; state.over = false; state.tick = 0; state.banner = ''; parts = [];
+    state.mode = $('fmode').value; state.t = +$('fdur').value; state.score = [0, 0]; state.shots = [0, 0]; state.gold = false; state.over = false; state.tick = 0; state.banner = ''; state.banner2 = ''; state.streak = [0, 0]; state.orb = null; state.rp = null; rec = []; held = [0, 0]; prevDash = [false, false]; parts = [];
     reset(); heroes(); state.run = 'play'; msg(''); hud(); sWhistle(); A(); $('fgo').textContent = 'Заново'; run();
   };
   function pause(force) {
