@@ -334,9 +334,8 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 </main>
 
 <dialog id="dlg" class="dlg"><h3>Поддержать автора</h3>
-<p>Спасибо, что играете в «Ладью». Если проект вам нравится, можно поддержать автора переводом на карту.</p>
-<div class="dcard"><span>Карта HUMO</span><b>9860 1001 2748 2345</b><span>UVAYSIDDIN VAFOYEV</span></div>
-<div class="dbtn"><button class="btn main" id="dcopy" type="button">Скопировать номер</button><button class="btn alt" id="dclose" type="button">Закрыть</button></div>
+<p>Спасибо, что играете в «Ладью». Если проект вам нравится, напишите автору в Telegram: подскажем, как поддержать проект, а ещё можно предложить идею новой игры или рассказать об ошибке.</p>
+<div class="dbtn"><a class="btn main" href="https://t.me/EFUTBAL_STARTUVA10" target="_blank" rel="noopener">Написать в Telegram</a><button class="btn alt" id="dclose" type="button">Закрыть</button></div>
 </dialog>
 <div id="gate" class="gate" role="dialog" aria-modal="true" aria-labelledby="gt" hidden>
   <div class="gbox">
@@ -357,10 +356,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
   if(dn&&dg){
     dn.onclick=function(){dg.showModal?dg.showModal():dg.setAttribute('open','');};
     document.getElementById('dclose').onclick=function(){dg.close?dg.close():dg.removeAttribute('open');};
-    document.getElementById('dcopy').onclick=function(){
-      var n='9860100127482345',m=document.getElementById('dcopy'),done=function(){m.textContent='Скопировано';setTimeout(function(){m.textContent='Скопировать номер';},2000);};
-      if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(n).then(done,function(){prompt('Номер карты',n);});else prompt('Номер карты',n);
-    };
+    
   }
   var b=document.getElementById('share');
   if(b)b.onclick=function(){
