@@ -28,7 +28,7 @@ Ladya.voice = (function () {
   const curLang = () => (Ladya.i18n ? Ladya.i18n.lang : 'ru');
   // Собственный узбекский голос: слова записаны заранее (js/uz-bank.json) и склеиваются в фразу.
   const UZ = (function () {
-    let bank = null, loading = null, ctx = null, srcs = [];
+    let bank = null, loading = null, ctx = null, srcs = [], gn = null;
     const ones = ['nol', 'bir', 'ikki', 'uch', "to'rt", 'besh', 'olti', 'yetti', 'sakkiz', "to'qqiz"], tens = { 1: "o'n", 2: 'yigirma', 3: "o'ttiz", 4: 'qirq', 5: 'ellik', 6: 'oltmish', 7: 'yetmish', 8: 'sakson', 9: "to'qson" };
     const num = n => n < 10 ? ones[n] : n < 100 ? tens[Math.floor(n / 10)] + (n % 10 ? ' ' + ones[n % 10] : '') : String(n).split('').map(d => ones[+d]).join(' ');
     const load = () => loading || (loading = fetch('js/uz-bank.json').then(r => r.json()).then(j => { bank = j; }).catch(() => { bank = {}; }));
@@ -46,6 +46,7 @@ Ladya.voice = (function () {
       if (typeof bank[w] === 'string') { const b = Uint8Array.from(atob(bank[w]), c => c.charCodeAt(0)).buffer; try { bank[w] = await ctx.decodeAudioData(b); } catch (e) { bank[w] = null; } }
       return bank[w];
     };
+    const gain = () => { if (!gn) { gn = ctx.createGain(); gn.gain.value = 0.55; const c = ctx.createDynamicsCompressor(); gn.connect(c); c.connect(ctx.destination); } return gn; };
     const stop = () => { srcs.forEach(s => { try { s.stop(); } catch (e) { } }); srcs = []; };
     // true — озвучено своим голосом
     const speak = async (text, rate) => {
@@ -55,11 +56,11 @@ Ladya.voice = (function () {
         ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume();
         stop();
         const bufs = []; for (const w of pl.out) bufs.push(typeof w === 'number' ? w : await buf(w));
-        let t = ctx.currentTime + 0.05; const r = Math.max(0.7, Math.min(1.4, rate));
+        let t = ctx.currentTime + 0.05; const r = Math.max(0.7, Math.min(1.3, rate * 0.92));
         bufs.forEach(b => {
           if (typeof b === 'number') { t += b / r; return; }
           if (!b) return;
-          const s = ctx.createBufferSource(); s.buffer = b; s.playbackRate.value = r; s.connect(ctx.destination); s.start(t); srcs.push(s); t += b.duration / r + 0.035;
+          const s = ctx.createBufferSource(); s.buffer = b; s.playbackRate.value = r; s.connect(gain()); s.start(t); srcs.push(s); t += b.duration / r + 0.06;
         });
         return true;
       } catch (e) { return false; }
