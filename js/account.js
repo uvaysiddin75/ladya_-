@@ -104,13 +104,13 @@ Ladya.accountPage = function (el) {
     let h = '';
     if (p && !editing) {
       if (F && F.profile() && F.profile().banned) h += '<p class="msg" role="alert">Аккаунт заблокирован администратором. Игра онлайн недоступна.</p>';
-      h += `<div class="who"><span class="ava" style="background:${e(p.color)}">${e(p.nick.slice(0, 1).toUpperCase())}</span><div><h2>${e(p.nick)}</h2><p>${e(p.email || '')}</p></div></div>
+      h += `<div class="cover"><span class="ava" style="background:${e(p.color)}">${e(p.nick.slice(0, 1).toUpperCase())}</span><div><h2>${e(p.nick)}</h2><p>${e(p.email || '')}</p><span class="tag">${F && F.isAdmin && F.isAdmin() ? 'Администратор' : 'Игрок Ладьи'}</span></div></div>
         <div class="btns"><button class="btn ghost2" data-a="edit">Изменить профиль</button><button class="btn ghost2" data-a="logout">Выйти</button></div><h3>Моя статистика</h3>${stats()}`;
     } else if (p && editing) {
       h += `<h2>Профиль</h2><form class="accform" id="fedit"><label>Ник<input id="enick" maxlength="20" value="${e(p.nick)}" autocomplete="nickname"></label><label>Цвет аватара${swatches(pickColor)}</label>
         <div class="btns"><button class="btn main" type="submit">Сохранить</button><button class="btn ghost2" type="button" data-a="cancel">Отмена</button></div></form>`;
     } else {
-      h += `<h2>Аккаунт игрока</h2><p class="lead">Войдите или зарегистрируйтесь, чтобы играть с друзьями онлайн и сохранять победы на любом устройстве. Без аккаунта можно играть как гость.</p>
+      h += `<div class="cover"><div><h2>Аккаунт игрока</h2><p>Играйте с друзьями онлайн, копите победы и берите их с собой на любое устройство.</p></div></div><p class="lead">Войдите или зарегистрируйтесь, чтобы играть с друзьями онлайн и сохранять победы на любом устройстве. Без аккаунта можно играть как гость.</p>
         <div class="modes left"><button data-a="tab" data-t="login" aria-pressed="${tab === 'login'}">Вход</button><button data-a="tab" data-t="reg" aria-pressed="${tab === 'reg'}">Регистрация</button></div>
         ${tab === 'login' ? `<form class="accform" id="flogin"><label>Почта<input id="lmail" type="email" autocomplete="email" required></label><label>Пароль<input id="lpass" type="password" autocomplete="current-password" required></label>
           <button class="btn main" type="submit">Войти</button><button class="btn ghost2" type="button" data-a="forgot">Забыли пароль?</button></form>`
@@ -135,7 +135,7 @@ Ladya.accountPage = function (el) {
         <label>Новый PIN-код (4 цифры, пусто — без PIN)<input id="epin" inputmode="numeric" maxlength="4" autocomplete="off" type="password"></label>
         <div class="btns"><button class="btn main" type="submit">Сохранить</button><button class="btn ghost2" type="button" data-a="cancel">Отмена</button><button class="btn ghost2 danger" type="button" data-a="delete">Удалить аккаунт</button></div></form>`;
     } else {
-      h += `<h2>Аккаунт игрока</h2><p class="lead">Создайте свой аккаунт: в нём хранятся ваш ник, победы и настройки. Без аккаунта можно играть как гость.</p>
+      h += `<div class="cover"><div><h2>Аккаунт игрока</h2><p>Играйте с друзьями онлайн, копите победы и берите их с собой на любое устройство.</p></div></div><p class="lead">Создайте свой аккаунт: в нём хранятся ваш ник, победы и настройки. Без аккаунта можно играть как гость.</p>
         <form class="accform" id="fnew"><label>Ник<input id="nnick" maxlength="20" placeholder="Например, Гроссмейстер" autocomplete="nickname"></label>
         <label>Цвет аватара${swatches(pickColor)}</label>
         <label>PIN-код, чтобы никто другой не зашёл с этого устройства (необязательно)<input id="npin" inputmode="numeric" maxlength="4" autocomplete="off" type="password" placeholder="4 цифры"></label>
