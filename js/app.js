@@ -1,0 +1,132 @@
+/* Ладья: каталог, вкладки и общий каркас для игр */
+var Ladya = (function () {
+  const C = { plum: '#1a1238', coral: '#ff5a36', lemon: '#ffd84a', cream: '#ffe9c9', teal: '#2bb8a4', sky: '#59b7f0', pink: '#ff8fb1' };
+  const factories = {};
+  const register = (id, f) => { factories[id] = f; };
+  const load = k => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } };
+  const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
+
+  function boot() {
+    const $ = id => document.getElementById(id);
+    const checker=(x,y,s,n,a,b)=>{let o='';for(let r=0;r<n;r++)for(let c=0;c<n;c++)o+=`<rect x="${x+c*s}" y="${y+r*s}" width="${s}" height="${s}" fill="${(r+c)%2?b:a}"/>`;return o};
+const rookP=(x,y,s,f,sh)=>`<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="20" cy="47" rx="17" ry="4" fill="rgba(0,0,0,.2)"/><path d="M6 46h28v-5h-3l-2-17h3V11h-5v5h-4v-5h-6v5h-4v-5H6v13h3L7 41H4z" fill="${f}"/><path d="M20 11h3v5h4v-5h5v13h-3l2 17h3v5H20z" fill="${sh}"/></g>`;
+const covers={
+chess:`<rect width="160" height="100" fill="${C.coral}"/><circle cx="128" cy="24" r="16" fill="${C.lemon}" opacity=".9"/>${checker(18,52,12,4,C.cream,'#e98a64').replace(/<rect/g,'<rect opacity=".95"')}${rookP(84,18,1.5,C.plum,'#0e0a22')}`,
+ttt:`<rect width="160" height="100" fill="${C.lemon}"/><g stroke="${C.plum}" stroke-width="5" stroke-linecap="round"><path d="M66 14v72M96 14v72M40 40h82M40 64h82"/></g><g stroke="${C.coral}" stroke-width="7" stroke-linecap="round"><path d="M46 18l14 14M60 18 46 32M104 70l14 14M118 70l-14 14"/></g><circle cx="81" cy="52" r="8" fill="none" stroke="${C.plum}" stroke-width="6"/><circle cx="111" cy="27" r="8" fill="none" stroke="${C.plum}" stroke-width="6"/>`,
+memory:`<rect width="160" height="100" fill="${C.plum}"/><g transform="rotate(-10 50 55)"><rect x="28" y="26" width="40" height="54" rx="7" fill="#3a2e6e"/></g><g transform="rotate(4 80 50)"><rect x="60" y="20" width="40" height="54" rx="7" fill="#fff"/><path d="m80 33 4.5 9 10 1.4-7.2 7 1.7 9.9-9-4.7-9 4.7 1.7-9.9-7.2-7 10-1.4z" fill="${C.coral}"/></g><g transform="rotate(14 112 55)"><rect x="94" y="30" width="40" height="54" rx="7" fill="#fff"/><path d="m114 43 4.5 9 10 1.4-7.2 7 1.7 9.9-9-4.7-9 4.7 1.7-9.9-7.2-7 10-1.4z" fill="${C.coral}"/></g>`,
+checkers:`<rect width="160" height="100" fill="#e98a64"/>${checker(30,10,10,8,C.cream,'#b85a3a')}<g><circle cx="65" cy="45" r="8" fill="${C.plum}"/><circle cx="85" cy="65" r="8" fill="#fff" stroke="${C.plum}" stroke-width="2"/><circle cx="95" cy="35" r="8" fill="${C.plum}"/></g>`,
+sudoku:`<rect width="160" height="100" fill="#fff"/><g stroke="${C.plum}" stroke-width="1" opacity=".3">${[...Array(10)].map((_,i)=>`<path d="M${35+i*10} 5v90M35 ${5+i*10}h90"/>`).join('')}</g><g stroke="${C.plum}" stroke-width="2.5"><path d="M65 5v90M95 5v90M35 35h90M35 65h90"/><rect x="35" y="5" width="90" height="90" fill="none"/></g><g font-family="Unbounded,sans-serif" font-size="8" fill="${C.coral}" text-anchor="middle">${[[0,0,5],[2,1,3],[4,2,9],[7,0,1],[1,5,7],[5,4,2],[8,8,6],[6,6,4],[3,7,8]].map(([c,r,n])=>`<text x="${40+c*10}" y="${13+r*10}">${n}</text>`).join('')}</g>`,
+snake:`<rect width="160" height="100" fill="${C.plum}"/><path d="M20 70h40V40h40v30h30" fill="none" stroke="${C.teal}" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><circle cx="130" cy="70" r="8" fill="${C.teal}"/><circle cx="133" cy="67" r="2" fill="#fff"/><circle cx="140" cy="30" r="6" fill="${C.coral}"/>`,
+ships:`<rect width="160" height="100" fill="${C.sky}"/><path d="M0 70q20-8 40 0t40 0 40 0 40 0v30H0z" fill="#2f86c8"/><path d="M40 62h80l-10 14H52z" fill="${C.plum}"/><rect x="62" y="48" width="30" height="14" fill="#fff"/><rect x="96" y="40" width="6" height="22" fill="${C.coral}"/>`,
+blocks:`<rect width="160" height="100" fill="#2a2150"/>${[[50,70,C.coral],[62,70,C.coral],[74,70,C.lemon],[86,70,C.lemon],[86,58,C.lemon],[98,70,C.teal],[98,58,C.teal],[110,70,C.teal],[62,58,C.pink],[74,30,C.sky],[86,30,C.sky],[86,18,C.sky]].map(([x,y,f])=>`<rect x="${x}" y="${y}" width="11" height="11" rx="2" fill="${f}"/>`).join('')}`
+};
+    const games = [
+      { id: 'chess', t: 'Шахматы', c: ['Настольные', 'Логика', 'Для двоих'], d: 'С компьютером, с другом онлайн или вдвоём за одним экраном. Есть тренер с озвучкой для новичков.', r: 'Все правила: рокировка, взятие на проходе, выбор фигуры при превращении, мат, пат и ничьи.' },
+      { id: 'checkers', t: 'Шашки', c: ['Настольные', 'Для двоих'], d: 'Русские шашки с компьютером, с другом онлайн или вдвоём. Тренер с озвучкой покажет все правила.', r: 'Шашки бьют вперёд и назад, взятие обязательно, дамка ходит и бьёт через любое число полей.' },
+      { id: 'sudoku', t: 'Судоку', c: ['Головоломки', 'Логика'], d: 'Новая головоломка каждый раз, три уровня, заметки и подсказки.', r: 'В каждой строке, столбце и квадрате 3 × 3 цифры от 1 до 9 встречаются по одному разу. У каждой задачи одно решение.' },
+      { id: 'ships', t: 'Морской бой', c: ['Для двоих', 'Логика'], d: 'Расставьте флот и потопите корабли компьютера раньше, чем он найдёт ваши.', r: 'Флот: один четырёхпалубный, два трёхпалубных, три двухпалубных и четыре однопалубных корабля.' },
+      { id: 'blocks', t: 'Блоки', c: ['Аркады', 'Головоломки'], d: 'Собирайте сплошные ряды из падающих фигур. С каждым уровнем быстрее.', r: 'Заполненный ряд исчезает. Несколько рядов за раз дают больше очков. Фигуру можно отложить в запас.' },
+      { id: 'snake', t: 'Змейка', c: ['Аркады'], d: 'Собирайте яблоки, растите и не врезайтесь в себя.', r: 'Каждое яблоко добавляет 10 очков и удлиняет змейку. Управление стрелками, свайпом или кнопками.' },
+      { id: 'ttt', t: 'Крестики-нолики', c: ['Для двоих', 'Логика'], d: 'С компьютером трёх уровней или с другом на одном экране.', r: 'Поставьте три своих знака в ряд по горизонтали, вертикали или диагонали.' },
+      { id: 'memory', t: 'Найди пару', c: ['Головоломки'], d: 'Откройте все пары карточек за наименьшее число ходов. Три размера поля.', r: 'Открывайте по две карточки. Совпали — остаются открытыми, нет — переворачиваются обратно.' }
+    ];
+    const cats = ['Все', ...new Set(games.flatMap(g => g.c))];
+    let cat = 'Все';
+    $('facts').innerHTML = [[games.length, 'игр без установки'], [cats.length - 1, 'категорий'], ['0 ₽', 'бесплатно']].map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join('');
+
+    // вкладки
+    const icon = id => `<svg viewBox="0 0 160 100" aria-hidden="true">${covers[id]}</svg>`;
+    $('tabs').innerHTML = `<a href="#home" data-v="home" class="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z" fill="currentColor"/></svg>Каталог</a>` +
+      games.map(g => `<a href="#${g.id}" data-v="${g.id}" class="tab">${icon(g.id)}${g.t}</a>`).join('') +
+      `<a href="#account" data-v="account" class="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4.2" fill="currentColor"/><path d="M3.5 21c.8-4.6 4.2-7 8.5-7s7.7 2.4 8.5 7z" fill="currentColor"/></svg>Аккаунт</a>`;
+
+    // каталог
+    const drawChips = () => $('chips').innerHTML = cats.map(c => `<button class="chip" aria-pressed="${c === cat}" data-c="${c}">${c}</button>`).join('');
+    const drawGrid = () => {
+      const q = $('q').value.trim().toLowerCase();
+      const list = games.filter(g => (cat === 'Все' || g.c.includes(cat)) && (!q || (g.t + ' ' + g.d + ' ' + g.c.join(' ')).toLowerCase().includes(q)));
+      $('grid').innerHTML = list.map(g => `<a class="card" href="#${g.id}">${icon(g.id)}<div class="in"><h3>${g.t}</h3><p>${g.d}</p><div class="tags"><span class="tag play">Играть</span>${g.c.map(c => `<span class="tag">${c}</span>`).join('')}</div></div></a>`).join('');
+      $('empty').style.display = list.length ? 'none' : 'block';
+      $('count').textContent = `Найдено: ${list.length}`;
+    };
+    $('chips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; cat = b.dataset.c; drawChips(); drawGrid(); });
+    $('q').addEventListener('input', () => { if (current !== 'home') location.hash = 'catalog-list'; drawGrid(); });
+    $('q').addEventListener('keydown', e => { if (e.key === 'Enter') { const first = $('grid').querySelector('.card'); if (first) location.hash = first.getAttribute('href').slice(1); } });
+
+    /* ---------- hero art ---------- */
+{
+  let s='<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a4f"/><stop offset="1" stop-color="#ffb36b"/></linearGradient><linearGradient id="gl" x1="0" x2="1"><stop offset="0" stop-color="#2c2252"/><stop offset="1" stop-color="#1a1238"/></linearGradient></defs>';
+  s+='<rect width="600" height="440" rx="28" fill="url(#sky)"/><circle cx="440" cy="120" r="78" fill="#ffd84a"/><circle cx="440" cy="120" r="78" fill="#fff" opacity=".18"/>';
+  s+='<path d="M0 250q90-40 170-10t160-10 150 0 120 10V260H0z" fill="#ff9a6a"/>';
+  const H=240,B=440,cx=300;
+  for(let r=0;r<6;r++){
+    const t0=r/6,t1=(r+1)/6, y0=H+(B-H)*t0**1.6, y1=H+(B-H)*t1**1.6, w0=180+520*t0**1.6, w1=180+520*t1**1.6;
+    for(let c=0;c<8;c++){
+      const a0=cx-w0/2+w0*c/8,a1=cx-w0/2+w0*(c+1)/8,b0=cx-w1/2+w1*c/8,b1=cx-w1/2+w1*(c+1)/8;
+      s+=`<path d="M${a0} ${y0}L${a1} ${y0}L${b1} ${y1}L${b0} ${y1}z" fill="${(r+c)%2?'#e98a64':'#ffe9c9'}"/>`;
+    }
+  }
+  // rook
+  s+='<ellipse cx="236" cy="392" rx="96" ry="18" fill="#1a1238" opacity=".25"/>';
+  s+='<g transform="translate(150 120)"><path d="M10 270h160v-34h-18l-12-118h18V40h-32v30h-24V40h-36v30H42V40H10v78h18L16 236H10z" fill="url(#gl)"/><path d="M90 40h18v30h24V40h32v78h-18l12 118h18v34H90z" fill="#0e0a22"/><path d="M10 40h32v6H10zM66 40h36v6H66zM28 118h4L20 236h-4z" fill="#4a3d86"/><rect x="20" y="226" width="140" height="10" fill="#0e0a22" opacity=".5"/></g>';
+  // knight
+  s+='<ellipse cx="452" cy="396" rx="64" ry="13" fill="#1a1238" opacity=".22"/>';
+  s+='<g transform="translate(392 214)"><path d="M6 180h112v-22h-10c-6-30-2-60 4-84 6-28-6-56-34-70l-6-4-6 12c-24 4-44 20-52 40L6 74l12 14 28-6 8 8c-14 18-30 34-34 68H12v22z" fill="#fff6ee"/><path d="M78 0c28 14 40 42 34 70-6 24-10 54-4 84h10v26H70c0-40 18-70 18-100 0-30-6-56-10-80z" fill="#f0c9a8"/><circle cx="52" cy="40" r="5" fill="#1a1238"/></g>';
+  // pawn
+  s+='<g transform="translate(78 300)"><ellipse cx="34" cy="96" rx="40" ry="8" fill="#1a1238" opacity=".2"/><circle cx="34" cy="20" r="18" fill="#fff6ee"/><path d="M14 92h40l-6-12c-4-14-4-28 0-40H20c4 12 4 26 0 40z" fill="#fff6ee"/><path d="M34 2a18 18 0 0 1 0 36zM34 40h14c-4 12-4 26 0 40l6 12H34z" fill="#f0c9a8"/></g>';
+  $('art').innerHTML=s;
+}
+
+    // вкладки игр
+    const views = {}, inst = {};
+    let current = null, chessSave = null;
+    const hot = window.claude && window.claude.hot;
+    if (hot && hot.snapshot) hot.snapshot(() => ({ route: current, chess: chessSave }));
+    const mount = id => {
+      const g = games.find(x => x.id === id);
+      const v = document.createElement('section');
+      v.className = 'view game'; v.id = 'v-' + id; v.hidden = true;
+      v.innerHTML = `<div class="ghead"><div class="wrap"><h1>${g.t}</h1><p>${g.r}</p></div></div><div class="stage" id="st-${id}"></div>`;
+      $('views').appendChild(v); views[id] = v;
+      const api = {
+        saved: id === 'chess' ? chessSave : null,
+        save: s => { if (id === 'chess') chessSave = s; },
+        load, store,
+        active: () => current === id
+      };
+      try { inst[id] = factories[id](v.querySelector('.stage'), api) || {}; }
+      catch (err) { v.querySelector('.stage').innerHTML = `<p class="note">Игра не загрузилась: ${String(err.message || err).replace(/[<>&]/g, '')}</p>`; inst[id] = {}; }
+    };
+    const show = () => {
+      const h = decodeURIComponent(location.hash.slice(1));
+      const id = games.some(g => g.id === h) || h === 'account' ? h : 'home';
+      if (id !== current) {
+        if (current && inst[current] && inst[current].hide) inst[current].hide();
+        $('home').hidden = id !== 'home';
+        for (const k in views) views[k].hidden = k !== id;
+        if (id === 'account') {
+          if (!views.account) { const v = document.createElement('section'); v.className = 'view'; v.id = 'v-account'; $('views').appendChild(v); views.account = v; inst.account = Ladya.accountPage(v) || {}; }
+          views.account.hidden = false; if (inst.account.refresh) inst.account.refresh();
+        } else if (id !== 'home') { if (!views[id]) mount(id); views[id].hidden = false; if (inst[id].show) inst[id].show(); }
+        current = id;
+        document.title = id === 'home' ? 'Ладья — игры онлайн' : id === 'account' ? 'Аккаунт — Ладья' : games.find(g => g.id === id).t + ' — Ладья';
+        document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-current', t.dataset.v === id ? 'page' : 'false'));
+        const at = document.querySelector(`.tab[data-v="${id}"]`); if (at) at.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        if (id !== 'home') scrollTo(0, 0);
+      }
+      if (id === 'home') { const el = h && document.getElementById(h); if (el && h !== 'home') el.scrollIntoView({ block: 'start' }); else if (h === 'home') scrollTo(0, 0); }
+    };
+    const chip = () => { const p = Ladya.me.me(), c = $('mechip'); if (!c) return; c.innerHTML = p ? `<span class="ava sm" style="background:${Ladya.net.esc(p.color)}">${Ladya.net.esc(p.nick.slice(0, 1).toUpperCase())}</span><span>${Ladya.net.esc(p.nick)}</span>` : '<span>Войти</span>'; };
+    Ladya.me.on(chip); chip(); Ladya.me.apply();
+    addEventListener('hashchange', show);
+    addEventListener('claude:export', e => e.detail.setRows('#grid', games.map(g => ({ 'Игра': g.t, 'Категории': g.c.join(', '), 'Описание': g.d }))));
+    drawChips(); drawGrid();
+    const start = d => {
+      if (d && d.chess) chessSave = d.chess;
+      if (d && d.route && d.route !== 'home' && !location.hash) location.hash = d.route;
+      show();
+    };
+    if (hot && hot.ready) hot.ready(start); else start(hot && hot.data || {});
+  }
+  return { C, register, boot, load, store };
+})();
