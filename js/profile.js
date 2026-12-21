@@ -82,7 +82,7 @@ Ladya.profile = (function () {
     let p = null; try { p = await get(uid); } catch (e) { }
     if (!box) return;
     const me = Ladya.fb && Ladya.fb.user();
-    box.querySelector('.pbody').innerHTML = p ? card(p, me && me.uid === uid ? 'вы' : '') : '<p class="note">Профиль не найден.</p>';
+    box.querySelector('.pbody').innerHTML = p ? card(p, me && me.uid === uid ? 'вы' : '') + (Ladya.friends ? Ladya.friends.profileBtn(uid) : '') : '<p class="note">Профиль не найден.</p>';
     box.querySelector('.pclose').focus();
   };
   document.addEventListener('click', e => { const b = e.target.closest('[data-uid]'); if (b && b.dataset.uid) open(b.dataset.uid); });

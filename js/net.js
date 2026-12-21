@@ -149,6 +149,7 @@ Ladya.net = (function () {
           cur.points = cur.points || {};
           const old = cur.points[game] || 0; cur.points[game] = Math.max(0, old + delta); delta = cur.points[game] - old; total = cur.points[game];
         }
+        if (delta) { const dk = Ladya.friends ? Ladya.friends.dayKey() : new Date().toISOString().slice(0, 10); cur.tp = cur.tp || {}; cur.tp[dk] = (cur.tp[dk] || 0) + delta; Object.keys(cur.tp).sort().slice(0, -14).forEach(k => delete cur.tp[k]); }
         cur.updated = Date.now(); cur.nick = Ladya.me.me() ? Ladya.me.me().nick : (cur.nick || null);
         await ref.set(cur);
         if (delta) toast((delta > 0 ? '+' : '') + delta + ' очков рейтинга. Всего: ' + total);

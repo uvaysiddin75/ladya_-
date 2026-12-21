@@ -86,7 +86,7 @@ Ladya.accountPage = function (el) {
   const M = Ladya.me, e = Ladya.net.esc;
   const GAMES = { chess: 'Шахматы', checkers: 'Шашки', football: 'Футбол', ships: 'Морской бой', ttt: 'Крестики-нолики', sudoku: 'Судоку' };
   let msg = '', pickColor = M.COLORS[0], editing = false;
-  el.innerHTML = '<div class="wrap acc"><div id="acc-main"></div><div id="acc-set"></div><div id="acc-cloud"></div><div id="acc-admin"></div></div>';
+  el.innerHTML = '<div class="wrap acc"><div id="acc-main"></div><div id="acc-set"></div><div id="acc-social"></div><div id="acc-cloud"></div><div id="acc-admin"></div></div>';
   const $ = id => el.querySelector('#' + id);
   const swatches = (sel, name) => `<div class="sw" role="radiogroup" aria-label="Цвет">${M.COLORS.map(c => `<button type="button" class="swb${c === sel ? ' on' : ''}" data-c="${c}" style="background:${c}" aria-label="Цвет ${c}" aria-pressed="${c === sel}"></button>`).join('')}</div>`;
   const stats = () => {
@@ -208,6 +208,7 @@ Ladya.accountPage = function (el) {
   });
   M.on(() => { if (!el.hidden && !el.contains(document.activeElement)) main(); });
   render();
+  if (Ladya.friends) Ladya.friends.mount($('acc-social'));
   Ladya.net.cloud($('acc-cloud'));
   if (F && Ladya.adminPanel) Ladya.adminPanel($('acc-admin'));
   if (Ladya.voice) Ladya.voice.onMute(() => { if (!el.hidden) settings(); });
