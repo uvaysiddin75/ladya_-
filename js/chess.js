@@ -35,7 +35,7 @@ if (typeof Ladya !== 'undefined') Ladya.register('chess', function (root, api) {
   if (saved && saved.clk) CK.resume(saved.clk);
   const games = { cpu: saved || fresh(), local: fresh() };
   let G = games.cpu;
-  let sel = -1, busy = false, hint = null, promo = null, job = 0;
+  let sel = -1, busy = false, hint = null, promo = null, job = 0, pre = null, psel = -1;
   let M = null, lob = null, trainer = null;
 
   root.classList.remove('stage');
@@ -155,9 +155,38 @@ if (typeof Ladya !== 'undefined') Ladya.register('chess', function (root, api) {
     return false;
   };
 
+  // премув: ход, заданный заранее, пока думает соперник
+  const canPre = () => {
+    if (promo || G.over) return false;
+    if (mode === 'cpu') return G.s.turn !== G.side;
+    if (mode === 'online') return !!M && !!M.color && M.status === 'active' && G.s.turn !== M.color;
+    return false;
+  };
+  const hypo = () => X.legal(Object.assign({}, G.s, { turn: mySide() }));
+  const runPre = () => {
+    if (!pre) { psel = -1; return; }
+    const p0 = pre; pre = null; psel = -1;
+    if (G.over || !canMove()) { return; }
+    const ms = X.legal(G.s).filter(x => x.f === p0.f && x.t === p0.t);
+    if (!ms.length) { draw(); return; }
+    const m = ms.find(x => x.pr === 'Q') || ms[0], g0 = G, s0 = G.s;
+    setTimeout(() => { if (G !== g0 || G.s !== s0 || !canMove()) return; play(m); after(); }, 160);
+  };
+  const preClick = i => {
+    const p = G.s.b[i], mine = mySide();
+    if (psel >= 0 && psel !== i) {
+      const ms = hypo().filter(x => x.f === psel && x.t === i);
+      if (ms.length) { pre = { f: psel, t: i }; psel = -1; draw(); return; }
+    }
+    if (pre && pre.f === i) { pre = null; psel = -1; draw(); return; }
+    if (p && p[0] === mine && i !== psel) { psel = i; pre = null; } else { psel = -1; pre = null; }
+    draw();
+  };
   const draw = () => {
     const s = G.s, lm = sel >= 0 ? X.legal(s).filter(m => m.f === sel) : [], tg = new Set(lm.map(m => m.t));
     const kc = X.inCheck(s) ? X.kingSq(s.b, s.turn) : -1;
+    if (G.over) { pre = null; psel = -1; }
+    const pt = psel >= 0 && canPre() ? new Set(hypo().filter(m => m.f === psel).map(m => m.t)) : new Set();
     const base = mySide() || 'w';
     const flip = (base === 'b') !== G.flip;
     let html = '';
@@ -167,6 +196,9 @@ if (typeof Ladya !== 'undefined') Ladya.register('chess', function (root, api) {
       if (G.last && (G.last.f === i || G.last.t === i)) cls.push('last');
       if (hint && (hint.f === i || hint.t === i)) cls.push('hint');
       if (i === sel) cls.push('sel');
+      if (pre && (pre.f === i || pre.t === i)) cls.push('pre');
+      if (i === psel) cls.push('psel');
+      if (pt.has(i)) cls.push('pdot');
       if (i === kc) cls.push('chk');
       if (tg.has(i)) cls.push(p ? 'cap' : 'dot');
       const kr = k >> 3, kcol = k & 7;
@@ -175,6 +207,7 @@ if (typeof Ladya !== 'undefined') Ladya.register('chess', function (root, api) {
     cb.innerHTML = html;
     let st;
     if (G.over) { st = G.over; maybeShow(); }
+    else if (pre) { const T = (Ladya.i18n && Ladya.i18n.tr) || (x => x); st = T('Премув') + ': ' + X.sqName(pre.f) + '–' + X.sqName(pre.t) + '. ' + T('Он сыграется сам, когда придёт ваша очередь. Нажмите на него, чтобы отменить.'); }
     else if (busy) st = 'Компьютер думает…';
     else if (mode === 'cpu') st = s.turn === G.side ? (kc >= 0 ? 'Шах! Ваш ход' : 'Ваш ход') : 'Ход компьютера';
     else if (mode === 'local') st = (kc >= 0 ? 'Шах! ' : '') + 'Ходят ' + colorName(s.turn);
@@ -227,7 +260,7 @@ if (typeof Ladya !== 'undefined') Ladya.register('chess', function (root, api) {
       lob.push({ status: 'over', result: { win: e.win ? (e.win === 'w' ? M.a : M.b) : null, why: e.why }, clock: { w: G.clk.w, b: G.clk.b, at: Date.now() } });
       return;
     }
-    job++; busy = false;
+    job++; busy = false; pre = null; psel = -1;
     G.over = (!e.win ? 'Ничья: ' : mySide() ? (e.win === mySide() ? 'Победа: ' : 'Поражение: ') : (e.win === 'w' ? 'Белые победили: ' : 'Чёрные победили: ')) + e.why;
     if (mode === 'cpu' && !G.rec) { G.rec = 1; N.record('chess', 'cpu', !e.win ? 'd' : e.win === G.side ? 'w' : 'l'); }
     draw();
@@ -266,7 +299,7 @@ if (typeof Ladya !== 'undefined') Ladya.register('chess', function (root, api) {
       if (G !== g0 || G.s !== base || my !== job) return;
       busy = false;
       if (r && r.move) play(r.move);
-      draw();
+      draw(); runPre();
     }, G.clk ? 0 : Math.max(0, 350 - (Date.now() - t0)));
   };
 
@@ -285,8 +318,10 @@ if (typeof Ladya !== 'undefined') Ladya.register('chess', function (root, api) {
     play(m); after();
   });
 
+  cb.addEventListener('contextmenu', e => { if (pre || psel >= 0) { e.preventDefault(); pre = null; psel = -1; draw(); } });
   cb.addEventListener('click', e => {
-    const b = e.target.closest('.sq'); if (!b || !canMove()) return;
+    const b = e.target.closest('.sq'); if (!b) return;
+    if (!canMove()) { if (canPre()) preClick(+b.dataset.i); return; }
     const i = +b.dataset.i;
     const ms = sel >= 0 ? X.legal(G.s).filter(x => x.f === sel && x.t === i) : [];
     if (ms.length) {
@@ -301,7 +336,7 @@ if (typeof Ladya !== 'undefined') Ladya.register('chess', function (root, api) {
 
   const restart = () => {
     tcSel = $('ctc').value; Ladya.store(TCKEY, tcSel);
-    job++; busy = false; promo = null; $('cpromo').hidden = true; sel = -1; hint = null;
+    job++; busy = false; pre = null; psel = -1; promo = null; $('cpromo').hidden = true; sel = -1; hint = null;
     if (mode === 'cpu') { G = games.cpu = fresh($('clvl').value, $('cside').value); draw(); ai(); }
     else if (mode === 'local') { G = games.local = fresh(); draw(); }
   };
@@ -317,12 +352,12 @@ if (typeof Ladya !== 'undefined') Ladya.register('chess', function (root, api) {
   };
   $('cresign').onclick = sure($('cresign'), () => {
     if (G.over) return;
-    if (mode === 'cpu') { job++; busy = false; G.over = 'Вы сдались. Победил компьютер'; if (!G.rec) { G.rec = 1; N.record('chess', 'cpu', 'l'); } draw(); }
+    if (mode === 'cpu') { job++; busy = false; pre = null; psel = -1; G.over = 'Вы сдались. Победил компьютер'; if (!G.rec) { G.rec = 1; N.record('chess', 'cpu', 'l'); } draw(); }
     else if (mode === 'online' && M && M.color && M.status === 'active') lob.push({ status: 'over', result: { win: M.color === 'w' ? M.b : M.a, why: 'resign' } });
   });
   $('cundo').onclick = () => {
     if (!G.hist.length || G.clk) return;
-    job++; busy = false; promo = null; $('cpromo').hidden = true;
+    job++; busy = false; pre = null; psel = -1; promo = null; $('cpromo').hidden = true;
     G.over = null; G.rec = 0; G.shown = 0; G.last = null; sel = -1; hint = null;
     if (mode === 'local') { G.s = G.hist.pop(); G.log.pop(); G.mv.pop(); draw(); return; }
     do { G.s = G.hist.pop(); G.log.pop(); G.mv.pop(); } while (G.hist.length && G.s.turn !== G.side);
@@ -382,7 +417,7 @@ if (typeof Ladya !== 'undefined') Ladya.register('chess', function (root, api) {
       if (color) N.record('chess', 'online', !r.win ? 'd' : r.win === info.me ? 'w' : 'l', m.id, { mate: r.win === info.me && r.why === 'мат' });
     } else checkOver();
     draw();
-    if (color && m.status === 'active' && !G.over && G.s.turn === color && G.mv.length > before) V.say('Ваш ход');
+    if (color && m.status === 'active' && !G.over && G.s.turn === color && G.mv.length > before) { V.say('Ваш ход'); runPre(); }
   };
 
   // ---------- режимы ----------
@@ -391,7 +426,7 @@ if (typeof Ladya !== 'undefined') Ladya.register('chess', function (root, api) {
     root.querySelectorAll('.modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === md));
     $('cplay').hidden = md === 'train'; $('ctrain').hidden = md !== 'train';
     if (trainer && md !== 'train') trainer.stop();
-    job++; busy = false; sel = -1; hint = null; promo = null; $('cpromo').hidden = true;
+    job++; busy = false; pre = null; psel = -1; sel = -1; hint = null; promo = null; $('cpromo').hidden = true;
     if (md === 'train') {
       if (!trainer) trainer = Ladya.trainer($('ctrain'), adapter, ChessLessons, 'ladya-chess-lessons');
       return;
