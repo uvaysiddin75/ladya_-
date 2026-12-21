@@ -343,8 +343,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 <script src="js/gate.js"></script>
 <script>
 (function(){
-  var d=document.getElementById('donate'),u=window.LADYA_DONATE_URL;
-  if(d&&u)d.href=u;
+  window.addEventListener('load',function(){var d=document.getElementById('donate'),u=window.LADYA_DONATE_URL;if(d&&u)d.href=u;});
   var b=document.getElementById('share');
   if(b)b.onclick=function(){
     var url=location.href.split('#')[0],t='Ладья: шахматы, шашки и другие игры онлайн';
