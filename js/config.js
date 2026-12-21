@@ -3,7 +3,7 @@
    Пока поля пустые, сайт работает без сервера: аккаунты хранятся на устройстве, онлайн-игра выключена. */
 window.LADYA_FIREBASE = {
   apiKey: "",
-  authDomain: "",
-  projectId: "",
+  authDomain: "ladya-a02a4.firebaseapp.com",
+  projectId: "ladya-a02a4",
   appId: ""
 };
