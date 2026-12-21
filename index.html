@@ -322,7 +322,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 </div></section>
 <section class="band author" id="author"><div class="wrap">
   <div><span class="alabel">Автор проекта</span><b class="aname">UVAYSIDDIN VAFOYEV</b></div>
-  <div class="alinks"><a class="btn alt" href="https://t.me/EFUTBAL_STARTUVA10" target="_blank" rel="noopener">Telegram: @EFUTBAL_STARTUVA10</a><a class="btn main" href="https://t.me/EFOOTBALSTART" target="_blank" rel="noopener">Канал: @EFOOTBALSTART</a></div>
+  <div class="alinks"><a class="btn alt" href="https://t.me/EFUTBAL_STARTUVA10" target="_blank" rel="noopener">Telegram: @EFUTBAL_STARTUVA10</a><a class="btn main" href="https://t.me/EFOOTBALSTART" target="_blank" rel="noopener">Канал: @EFOOTBALSTART</a><a class="btn alt" id="donate" href="https://t.me/EFUTBAL_STARTUVA10" target="_blank" rel="noopener">Поддержать автора</a><button class="btn alt" id="share" type="button">Поделиться ссылкой</button></div>
 </div></section>
 <footer class="band"><div class="wrap"><span>Ладья · игровой портал · © UVAYSIDDIN VAFOYEV</span><span><a class="flink" href="https://t.me/EFUTBAL_STARTUVA10" target="_blank" rel="noopener">@EFUTBAL_STARTUVA10</a> · <a class="flink" href="https://t.me/EFOOTBALSTART" target="_blank" rel="noopener">@EFOOTBALSTART</a></span></div></footer>
 </div>
@@ -341,6 +341,20 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
   </div>
 </div>
 <script src="js/gate.js"></script>
+<script>
+(function(){
+  var d=document.getElementById('donate'),u=window.LADYA_DONATE_URL;
+  if(d&&u)d.href=u;
+  var b=document.getElementById('share');
+  if(b)b.onclick=function(){
+    var url=location.href.split('#')[0],t='Ладья: шахматы, шашки и другие игры онлайн';
+    if(navigator.share){navigator.share({title:'Ладья',text:t,url:url}).catch(function(){});return;}
+    var done=function(){b.textContent='Ссылка скопирована';setTimeout(function(){b.textContent='Поделиться ссылкой';},2000);};
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(url).then(done,function(){prompt('Скопируйте ссылку',url);});}
+    else prompt('Скопируйте ссылку',url);
+  };
+})();
+</script>
 <script src="js/app.js"></script>
 <script src="js/config.js"></script>
 <script src="js/firebase.js"></script>

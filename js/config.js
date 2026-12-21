@@ -7,3 +7,6 @@ window.LADYA_FIREBASE = {
   projectId: "ladya-a02a4",
   appId: "1:190650659127:web:798a07633fcce13ef56ab2"
 };
+
+/* Ссылка для донатов (карта, Click, Payme, Boosty и т.п.). Пока пусто: кнопка «Поддержать автора» ведёт в Telegram автора. */
+window.LADYA_DONATE_URL = "";
