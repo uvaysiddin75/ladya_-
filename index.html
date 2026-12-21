@@ -253,7 +253,16 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 #dtabs{flex-wrap:wrap}.dstreak{font:700 22px Unbounded,sans-serif;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.dstreak span{font:600 14px Manrope,sans-serif;color:var(--soft)}.dstreak small{font:600 13px Manrope,sans-serif;color:var(--soft);margin-left:auto}
 .fbwrap{width:min(94vw,760px)}.fbc{position:relative}.fbwrap canvas{display:block;width:100%;height:auto;border-radius:14px;border:6px solid var(--plum);background:#59b7f0;touch-action:none}
 .fbwrap .overlay{inset:6px;border-radius:10px}.fbwrap .overlay[hidden]{display:none}
-.fbpads{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-top:10px}.fbpad{display:flex;gap:6px}.fbpad button{width:clamp(44px,11vw,60px);height:clamp(44px,11vw,60px);border:0;border-radius:14px;background:var(--plum);color:#fff;font-size:20px;touch-action:none;user-select:none;-webkit-user-select:none}.fbpad button.kick{background:var(--coral)}.fbpad button.dash{background:#2a7fd4}.fbpad button:active{filter:brightness(1.4)}
+.fbwrap{position:relative}
+.fbpads{display:flex;justify-content:space-between;flex-wrap:nowrap;gap:8px;margin-top:10px;touch-action:none}.fbpads.one{justify-content:flex-start}
+.fbpad{display:flex;gap:8px;align-items:center}.fbbtns{display:flex;flex-direction:column;gap:6px}
+.fbpad button{width:52px;height:52px;border:0;border-radius:50%;background:var(--plum);color:#fff;font-size:20px;touch-action:none;user-select:none;-webkit-user-select:none}.fbpad button.kick{background:var(--coral);width:64px;height:64px;font-size:26px}.fbpad button.dash{background:#2a7fd4}.fbpad button:active{filter:brightness(1.5)}
+.fbpad{flex-wrap:nowrap}.fbpad:has(.kick){}
+.joy{position:relative;width:112px;height:112px;border-radius:50%;background:radial-gradient(circle,rgba(26,18,56,.25),rgba(26,18,56,.55));border:3px solid rgba(26,18,56,.7);touch-action:none;flex:none}.joy.on{background:radial-gradient(circle,rgba(255,90,54,.25),rgba(26,18,56,.6))}
+.joy i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:linear-gradient(145deg,#ff8a66,#ff5a36);box-shadow:0 4px 10px rgba(0,0,0,.4);pointer-events:none;transition:transform .05s}
+@media (hover:hover) and (pointer:fine){.fbpads{display:none}}
+@media (max-width:420px){.joy{width:92px;height:92px}.joy i{width:44px;height:44px;margin:-22px 0 0 -22px}.fbpad button{width:44px;height:44px}.fbpad button.kick{width:54px;height:54px}.fbpad{gap:5px}}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:560px){.top{position:static}.ghead{display:none}.stage{padding-top:6px}.fbwrap{width:min(94vw,calc((100vh - 16px)*1.7))}.fbpads{position:absolute;left:8px;right:8px;bottom:12px;margin:0;pointer-events:none;opacity:.65}.fbpads>*{pointer-events:auto}.joy{width:84px;height:84px}.joy i{width:40px;height:40px;margin:-20px 0 0 -20px}.fbpad button{width:40px;height:40px;font-size:16px}.fbpad button.kick{width:50px;height:50px}}
 .fbheroes{display:flex;gap:10px;justify-content:space-around}.fbheroes>div{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;font-size:13px}.fbheroes canvas{width:64px;height:auto;background:var(--tint);border-radius:12px}.fbheroes small{color:var(--soft);font-size:11px;line-height:1.2}
 .acc{padding:28px max(5vw,16px) 56px;display:flex;flex-direction:column;gap:20px}
 .acc h2{font-size:clamp(26px,3vw,36px)}

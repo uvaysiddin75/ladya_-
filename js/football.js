@@ -4,8 +4,10 @@ Ladya.register('football', function (root, api) {
   const LVK = 'ladya-fb-lv', CPU = { easy: 1, mid: 4, hard: 8 };
   root.innerHTML = `
   <div class="fbwrap"><div class="fbc"><canvas id="fc" width="${W}" height="${H}" aria-label="Футбольное поле"></canvas><div class="overlay" id="fo"></div></div>
-    <div class="fbpads"><div class="fbpad" id="pad0"><button data-k="0l" aria-label="Игрок 1 влево">◀</button><button data-k="0r" aria-label="Игрок 1 вправо">▶</button><button data-k="0u" aria-label="Игрок 1 прыжок">▲</button><button data-k="0d" aria-label="Игрок 1 рывок" class="dash">⚡</button><button data-k="0k" aria-label="Игрок 1 удар" class="kick">⚽</button></div>
-    <div class="fbpad" id="pad1"><button data-k="1l" aria-label="Игрок 2 влево">◀</button><button data-k="1r" aria-label="Игрок 2 вправо">▶</button><button data-k="1u" aria-label="Игрок 2 прыжок">▲</button><button data-k="1d" aria-label="Игрок 2 рывок" class="dash">⚡</button><button data-k="1k" aria-label="Игрок 2 удар" class="kick">⚽</button></div></div></div>
+    <div class="fbpads">
+      <div class="fbpad" id="pad0"><div class="joy" data-j="0" role="slider" aria-label="Джойстик игрока 1"><i></i></div><div class="fbbtns"><button data-k="0u" aria-label="Игрок 1 прыжок">▲</button><button data-k="0d" aria-label="Игрок 1 рывок" class="dash">⚡</button><button data-k="0k" aria-label="Игрок 1 удар" class="kick">⚽</button></div></div>
+      <div class="fbpad" id="pad1"><div class="fbbtns"><button data-k="1u" aria-label="Игрок 2 прыжок">▲</button><button data-k="1d" aria-label="Игрок 2 рывок" class="dash">⚡</button><button data-k="1k" aria-label="Игрок 2 удар" class="kick">⚽</button></div><div class="joy" data-j="1" role="slider" aria-label="Джойстик игрока 2"><i></i></div></div>
+    </div></div>
   <div class="panel">
     <div class="status" id="fs"></div>
     <div class="fbheroes"><div><canvas id="h0" width="90" height="120"></canvas><b id="n0">Игрок 1</b><small id="l0"></small></div><div><canvas id="h1" width="90" height="120"></canvas><b id="n1">Игрок 2</b><small id="l1"></small></div></div>
@@ -14,7 +16,7 @@ Ladya.register('football', function (root, api) {
     <label>Время матча<select id="fdur"><option value="60">1 минута</option><option value="90" selected>1,5 минуты</option><option value="120">2 минуты</option></select></label>
     <div class="row"><button class="btn" id="fgo">Старт</button><button class="btn ghost" id="fpause">Пауза</button></div>
     <button class="mini-btn ghost" id="freset">Сбросить уровни героев</button>
-    <p class="note"><b>Игрок 1:</b> A и D — бег, W — прыжок, S — рывок, пробел — удар.<br><b>Игрок 2:</b> стрелки ← → — бег, ↑ — прыжок, ↓ — рывок, Enter — удар.<br><b>Сильный удар:</b> зажмите кнопку удара и отпустите. Удар с прыжком (↑ или W) летит навесом. Подбирайте шары-усиления: скорость, мега-удар и заморозка соперника.<br>На телефоне играйте кнопками под полем (⚽ можно зажимать). После каждого матча герои становятся сильнее и меняют облик: победитель растёт быстрее.</p>
+    <p class="note"><b>Игрок 1:</b> A и D — бег, W — прыжок, S — рывок, пробел — удар.<br><b>Игрок 2:</b> стрелки ← → — бег, ↑ — прыжок, ↓ — рывок, Enter — удар.<br><b>Сильный удар:</b> зажмите кнопку удара и отпустите. Удар с прыжком (↑ или W) летит навесом. Подбирайте шары-усиления: скорость, мега-удар и заморозка соперника.<br>На телефоне: ручка джойстика влево и вправо — бег, вверх — прыжок; кнопки ▲ прыжок, ⚡ рывок, ⚽ удар (его можно зажимать). Поверните телефон горизонтально, чтобы поле стало крупнее. После каждого матча герои становятся сильнее и меняют облик: победитель растёт быстрее.</p>
   </div>`;
   if (!CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h) { this.rect(x, y, w, h); };
   const $ = id => root.querySelector('#' + id), cv = $('fc'), g = cv.getContext('2d');
@@ -50,19 +52,36 @@ Ladya.register('football', function (root, api) {
 
   // ---- ввод ----
   const MAP = { KeyA: '0l', KeyD: '0r', KeyW: '0u', Space: '0k', KeyF: '0k', KeyS: '0d', ArrowDown: '1d', ArrowLeft: '1l', ArrowRight: '1r', ArrowUp: '1u', Enter: '1k', Slash: '1k', Numpad0: '1k' };
-  const latch = {}; const on = (c, v) => { const k = MAP[c]; if (!k) return false; keys[k] = v; if (v) latch[k] = true; return true; };
+  const joy = [null, null], latch = {}; const on = (c, v) => { const k = MAP[c]; if (!k) return false; keys[k] = v; if (v) latch[k] = true; return true; };
   addEventListener('keydown', e => { if (!api.active() || (e.target.closest && e.target.closest('input,select,textarea,button'))) return; if (on(e.code, true)) e.preventDefault(); if (e.code === 'KeyP') pause(); });
   addEventListener('keyup', e => { if (on(e.code, false) && api.active()) e.preventDefault(); });
-  addEventListener('blur', () => { keys = {}; touch = {}; if (state.run === 'play') pause(true); });
+  addEventListener('blur', () => { keys = {}; touch = {}; joy[0] = joy[1] = null; if (state.run === 'play') pause(true); });
   root.querySelectorAll('.fbpad button').forEach(b => {
     const k = b.dataset.k, dn = e => { e.preventDefault(); touch[k] = true; latch[k] = true; if (b.setPointerCapture) try { b.setPointerCapture(e.pointerId); } catch (x) { } }, up = () => { touch[k] = false; };
     b.addEventListener('pointerdown', dn); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => b.addEventListener(ev, up));
     b.addEventListener('contextmenu', e => e.preventDefault());
   });
+  root.querySelectorAll('.joy').forEach(el => {
+    const i = +el.dataset.j, knob = el.firstElementChild; let id = null;
+    const move = e => {
+      const r = el.getBoundingClientRect(), R = r.width / 2, cx = r.left + R, cy = r.top + R;
+      let dx = e.clientX - cx, dy = e.clientY - cy; const d = Math.hypot(dx, dy), m = R * 0.62;
+      if (d > m) { dx = dx / d * m; dy = dy / d * m; }
+      knob.style.transform = `translate(${dx}px,${dy}px)`;
+      const nx = dx / m, ny = dy / m;
+      joy[i] = { x: Math.abs(nx) < 0.18 ? 0 : clamp((Math.abs(nx) - 0.18) / 0.62, 0, 1) * Math.sign(nx), y: ny };
+    };
+    const end = e => { if (e.pointerId !== id) return; id = null; joy[i] = null; knob.style.transform = ''; el.classList.remove('on'); };
+    el.addEventListener('pointerdown', e => { e.preventDefault(); id = e.pointerId; try { el.setPointerCapture(id); } catch (x) { } el.classList.add('on'); move(e); });
+    el.addEventListener('pointermove', e => { if (e.pointerId === id) move(e); });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => el.addEventListener(ev, end));
+    el.addEventListener('contextmenu', e => e.preventDefault());
+  });
   const inp = i => {
     const k = n => keys[i + n] || touch[i + n] || latch[i + n];
     if (state.mode === 'cpu' && i === 1) return ai();
-    const r = { dir: (k('r') ? 1 : 0) - (k('l') ? 1 : 0), jump: !!k('u'), kick: !!k('k'), dash: !!k('d'), ai: false };
+    const jy = joy[i]; let dir = (k('r') ? 1 : 0) - (k('l') ? 1 : 0); if (!dir && jy) dir = jy.x;
+    const r = { dir, jump: !!k('u') || !!(jy && jy.y < -0.55), kick: !!k('k'), dash: !!k('d'), ai: false };
     latch[i + 'u'] = latch[i + 'k'] = latch[i + 'd'] = false;
     return r;
   };
@@ -100,7 +119,7 @@ Ladya.register('football', function (root, api) {
     if (p.freezeT > 0) { p.freezeT--; c = { dir: 0, jump: false, kick: false, dash: false }; p.charging = false; }
     const spd = s.sp * (p.speedT > 0 ? 1.35 : 1); if (p.speedT > 0) p.speedT--;
     p.vx += (c.dir * spd - p.vx) * (p.onG ? 0.32 : 0.12);
-    if (c.dir) p.face = c.dir;
+    if (c.dir) p.face = Math.sign(c.dir);
     // рывок
     const pd = prevDash[p.i]; prevDash[p.i] = c.dash;
     if (c.dash && !pd && p.dashCd <= 0 && p.onG) { p.dash = 11; p.dashCd = 80; p.vx = p.face * spd * 2.5; burst(p.x, G, 10, ['#e8d6c4', '#fff'], 3, 14); tone(220, 0.14, 'sawtooth', 0.05, 110); }
@@ -366,13 +385,14 @@ Ladya.register('football', function (root, api) {
   const start = () => {
     state.mode = $('fmode').value; state.t = +$('fdur').value; state.score = [0, 0]; state.shots = [0, 0]; state.gold = false; state.over = false; state.tick = 0; state.banner = ''; state.banner2 = ''; state.streak = [0, 0]; state.orb = null; state.rp = null; rec = []; held = [0, 0]; prevDash = [false, false]; parts = [];
     reset(); heroes(); state.run = 'play'; msg(''); hud(); sWhistle(); A(); $('fgo').textContent = 'Заново'; run();
+    setTimeout(() => { try { if (matchMedia('(pointer:coarse) and (orientation:landscape)').matches) { const r = $('fc').getBoundingClientRect(); scrollBy(0, r.top - Math.max(0, (innerHeight - r.height) / 2)); } } catch (e) { } }, 120);
   };
   function pause(force) {
     if (state.run === 'play') { state.run = 'pause'; msg('Пауза. Нажмите «Пауза» или P, чтобы продолжить'); }
     else if (state.run === 'pause' && !force) { state.run = 'play'; msg(''); }
     hud(); draw();
   }
-  const setMode = () => { state.mode = $('fmode').value; $('fdiffw').hidden = state.mode !== 'cpu'; $('pad1').style.display = state.mode === 'cpu' ? 'none' : ''; if (state.run !== 'play' && state.run !== 'goal') { reset(); heroes(); draw(); } };
+  const setMode = () => { state.mode = $('fmode').value; $('fdiffw').hidden = state.mode !== 'cpu'; $('pad1').style.display = state.mode === 'cpu' ? 'none' : ''; root.querySelector('.fbpads').classList.toggle('one', state.mode === 'cpu'); if (state.run !== 'play' && state.run !== 'goal') { reset(); heroes(); draw(); } };
   $('fmode').onchange = setMode; $('fdiff').onchange = () => { reset(); heroes(); draw(); };
   root.addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.closest('.fbpad')) b.blur(); });
   root.addEventListener('change', e => { if (e.target.blur) e.target.blur(); });
