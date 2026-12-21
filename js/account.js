@@ -84,7 +84,7 @@ Ladya.me = (function () {
 
 Ladya.accountPage = function (el) {
   const M = Ladya.me, e = Ladya.net.esc;
-  const GAMES = { chess: 'Шахматы', checkers: 'Шашки', ships: 'Морской бой', ttt: 'Крестики-нолики', sudoku: 'Судоку' };
+  const GAMES = { chess: 'Шахматы', checkers: 'Шашки', football: 'Футбол', ships: 'Морской бой', ttt: 'Крестики-нолики', sudoku: 'Судоку' };
   let msg = '', pickColor = M.COLORS[0], editing = false;
   el.innerHTML = '<div class="wrap acc"><div id="acc-main"></div><div id="acc-set"></div><div id="acc-cloud"></div><div id="acc-admin"></div></div>';
   const $ = id => el.querySelector('#' + id);
@@ -99,7 +99,7 @@ Ladya.accountPage = function (el) {
   };
   const F = Ladya.fb;
   let tab = 'login';
-  const rt = () => { const pr = F && F.profile() || {}, r = pr.rating || {}, sk = Ladya.daily ? Ladya.daily.streak() : 0; return (r.chess ? ` <span class="tag">Шахматы: ${r.chess}</span>` : '') + (r.checkers ? ` <span class="tag">Шашки: ${r.checkers}</span>` : '') + (sk ? ` <span class="tag">🔥 ${sk} дн. подряд</span>` : ''); };
+  const rt = () => { const pr = F && F.profile() || {}, pt = pr.points || {}, tot = (pt.chess || 0) + (pt.checkers || 0) + (pt.football || 0), sk = Ladya.daily ? Ladya.daily.streak() : 0; return ` <span class="tag">Очки рейтинга: ${tot}</span> <span class="tag">${e(Ladya.net.rank(tot))}</span>` + (pt.chess ? ` <span class="tag">Шахматы: ${pt.chess}</span>` : '') + (pt.checkers ? ` <span class="tag">Шашки: ${pt.checkers}</span>` : '') + (pt.football ? ` <span class="tag">Футбол: ${pt.football}</span>` : '') + (sk ? ` <span class="tag">🔥 ${sk} дн. подряд</span>` : ''); };
   const cloudMain = () => {
     const p = M.me();
     let h = '';

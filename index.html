@@ -264,6 +264,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 @media (max-width:420px){.joy{width:92px;height:92px}.joy i{width:44px;height:44px;margin:-22px 0 0 -22px}.fbpad button{width:44px;height:44px}.fbpad button.kick{width:54px;height:54px}.fbpad{gap:5px}}
 @media (pointer:coarse) and (orientation:landscape) and (max-height:560px){.top{position:static}.ghead{display:none}.stage{padding-top:6px}.fbwrap{width:min(94vw,calc((100vh - 16px)*1.7))}.fbpads{position:absolute;left:8px;right:8px;bottom:12px;margin:0;pointer-events:none;opacity:.65}.fbpads>*{pointer-events:auto}.joy{width:84px;height:84px}.joy i{width:40px;height:40px;margin:-20px 0 0 -20px}.fbpad button{width:40px;height:40px;font-size:16px}.fbpad button.kick{width:50px;height:50px}}
 .fbheroes{display:flex;gap:10px;justify-content:space-around}.fbheroes>div{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;font-size:13px}.fbheroes canvas{width:64px;height:auto;background:var(--tint);border-radius:12px}.fbheroes small{color:var(--soft);font-size:11px;line-height:1.2}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:200;background:var(--plum);color:#fff;padding:12px 20px;border-radius:999px;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,.35);transition:opacity .5s,transform .5s}.toast.out{opacity:0;transform:translate(-50%,10px)}
 .acc{padding:28px max(5vw,16px) 56px;display:flex;flex-direction:column;gap:20px}
 .acc h2{font-size:clamp(26px,3vw,36px)}
 .acc h3{font-size:22px;margin-top:10px}

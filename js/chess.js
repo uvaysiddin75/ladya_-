@@ -379,7 +379,7 @@ if (typeof Ladya !== 'undefined') Ladya.register('chess', function (root, api) {
       const r = m.result;
       const why = r.why === 'resign' ? (color ? (r.win === info.me ? 'соперник сдался' : 'вы сдались') : 'сдача') : r.why === 'мат' ? 'мат' : r.why === 'время' ? 'время вышло' : r.why;
       G.over = !r.win ? 'Ничья: ' + why : (color ? (r.win === info.me ? 'Победа: ' : 'Поражение: ') : (r.win === m.a ? 'Белые победили: ' : 'Чёрные победили: ')) + why;
-      if (color) N.record('chess', 'online', !r.win ? 'd' : r.win === info.me ? 'w' : 'l', m.id);
+      if (color) N.record('chess', 'online', !r.win ? 'd' : r.win === info.me ? 'w' : 'l', m.id, { mate: r.win === info.me && r.why === 'мат' });
     } else checkOver();
     draw();
     if (color && m.status === 'active' && !G.over && G.s.turn === color && G.mv.length > before) V.say('Ваш ход');
@@ -437,6 +437,6 @@ if (typeof Ladya !== 'undefined') Ladya.register('chess', function (root, api) {
   };
 
   setMode('cpu');
-  return { hide() { if (trainer) trainer.stop(); } };
+  return { show() { if (N.inviteFor && N.inviteFor('chess') && mode !== 'online') setMode('online'); }, hide() { if (trainer) trainer.stop(); } };
 });
 if (typeof module !== 'undefined') module.exports = ChessLessons;

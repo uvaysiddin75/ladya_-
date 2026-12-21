@@ -492,6 +492,6 @@ if (typeof Ladya !== 'undefined') Ladya.register('checkers', function (root, api
   };
   root.querySelector('.modes').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setMode(b.dataset.m); });
   setMode('cpu');
-  return { hide() { if (trainer) trainer.stop(); } };
+  return { show() { if (N.inviteFor && N.inviteFor('checkers') && mode !== 'online') setMode('online'); }, hide() { if (trainer) trainer.stop(); } };
 });
 if (typeof module !== 'undefined') module.exports.CheckersLessons = CheckersLessons;

@@ -245,6 +245,7 @@ Ladya.register('football', function (root, api) {
     const before = [lvOf(0), lvOf(1)], gain = i => (w === i ? 2 : 1);
     LV.a = Math.min(MAXLV, LV.a + gain(0)); if (state.mode === 'duo') LV.b = Math.min(MAXLV, LV.b + gain(1));
     api.store(LVK, LV); heroes();
+    if (state.mode === 'cpu' && Ladya.net && Ladya.net.record) Ladya.net.record('football', 'cpu', w < 0 ? 'd' : w === 0 ? 'w' : 'l', null, { mate: w === 0 && b === 0, rated: $('fdiff').value !== 'easy' });
     const cpu = state.mode === 'cpu', nm = i => i ? (cpu ? 'Компьютер' : 'Игрок 2') : 'Игрок 1';
     const kind = w < 0 ? 'draw' : cpu ? (w === 0 ? 'win' : 'lose') : 'win';
     const title = w < 0 ? 'Ничья' : cpu ? (w === 0 ? 'Победа!' : 'Поражение') : 'Победил ' + nm(w);
