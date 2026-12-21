@@ -5,7 +5,7 @@ Ladya.fb = (function () {
   if (!cfg || !cfg.apiKey || !cfg.projectId) return null;
   if (window.claude && window.claude.use) return null;
   const load = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('load ' + src)); document.head.appendChild(s); });
-  let auth = null, fs = null, user = null, profile = null, unsubProfile = null;
+  let auth = null, fs = null, user = null, profile = null, unsubProfile = null, adm = false;
   const subs = [];
   const emit = () => subs.forEach(f => { try { f(); } catch (e) { } });
   const ready = (async () => {
@@ -20,6 +20,12 @@ Ladya.fb = (function () {
       if (unsubProfile) { unsubProfile(); unsubProfile = null; }
       profile = null;
       if (u) unsubProfile = fs.doc('players/' + u.uid).onSnapshot(s => { profile = s.exists ? s.data() : null; emit(); }, () => emit());
+      adm = false;
+      if (u) {
+        // служебная запись: почта и время последнего входа видны только самому игроку и администратору
+        fs.doc('private/' + u.uid).set({ email: u.email || '', lastLogin: Date.now() }).catch(() => { });
+        fs.doc('admins/' + u.uid).get().then(s => { adm = s.exists; emit(); }).catch(() => { adm = false; });
+      }
       emit();
       if (first) { first = false; res(); }
     }));
@@ -90,7 +96,7 @@ Ladya.fb = (function () {
 
   return {
     ready, session, register, login, reset, logout, patch,
-    user: () => user, profile: () => profile,
+    user: () => user, profile: () => profile, isAdmin: () => adm, store: () => fs,
     on: f => subs.push(f)
   };
 })();

@@ -77,6 +77,7 @@ Ladya.net = (function () {
     const start = () => { el.innerHTML = '<p class="note">Подключаюсь к аккаунту…</p>'; init().then(async x => {
       n = x;
       if (!n) { el.innerHTML = offMsg(); return; }
+      if (Ladya.fb && Ladya.fb.profile() && Ladya.fb.profile().banned) { el.innerHTML = '<p class="note">Аккаунт заблокирован администратором. Игра онлайн недоступна.</p>'; return; }
       if (n.canWrite === false) { el.innerHTML = '<p class="note">У вас доступ только на просмотр. Попросите владельца сайта дать вам права «Участник», чтобы играть онлайн.</p>'; return; }
       const t = setTimeout(() => { if (!list.length) draw('Не удаётся загрузить список партий. Проверьте соединение.'); }, 10000);
       unsubList = n.db.collection('matches').where('game', '==', game).onSnapshot(async snap => {

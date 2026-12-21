@@ -1,28 +1,53 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // профили игроков: читают все, меняет только владелец
+    // администраторы: запись видна только самому себе, добавлять можно только в консоли Firebase
+    function isAdmin() {
+      return request.auth != null && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+    function nickOk() {
+      return request.resource.data.nick is string
+        && request.resource.data.nick.size() >= 2 && request.resource.data.nick.size() <= 20;
+    }
+    match /admins/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+    // профили игроков: читают все, меняет владелец (если не заблокирован) или администратор
     match /players/{uid} {
       allow read: if true;
-      allow create, update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.nick is string
-        && request.resource.data.nick.size() >= 2 && request.resource.data.nick.size() <= 20;
-      allow delete: if request.auth != null && request.auth.uid == uid;
+      allow create: if request.auth != null && request.auth.uid == uid && nickOk()
+        && !('banned' in request.resource.data);
+      allow update: if (request.auth != null && request.auth.uid == uid && nickOk()
+          && resource.data.get('banned', false) == false
+          && request.resource.data.get('banned', false) == false)
+        || isAdmin();
+      allow delete: if (request.auth != null && request.auth.uid == uid
+          && resource.data.get('banned', false) == false)
+        || isAdmin();
     }
-    // партии онлайн: создаёт игрок, ходят только два участника
+    // почта и время входа: видны игроку и администратору
+    match /private/{uid} {
+      allow read: if (request.auth != null && request.auth.uid == uid) || isAdmin();
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['email', 'lastLogin']);
+      allow delete: if isAdmin();
+    }
+    // партии онлайн: создаёт игрок (не заблокированный), ходят только два участника
     match /matches/{id} {
       allow read: if true;
       allow create: if request.auth != null
         && request.resource.data.a == request.auth.uid
         && request.resource.data.b == null
-        && request.resource.data.game in ['chess', 'checkers'];
+        && request.resource.data.game in ['chess', 'checkers']
+        && get(/databases/$(database)/documents/players/$(request.auth.uid)).data.get('banned', false) == false;
       allow update: if request.auth != null
         && (request.auth.uid == resource.data.a
             || request.auth.uid == resource.data.b
             || (resource.data.b == null && request.resource.data.b == request.auth.uid))
         && request.resource.data.a == resource.data.a
         && (resource.data.b == null || request.resource.data.b == resource.data.b);
-      allow delete: if request.auth != null && request.auth.uid == resource.data.a;
+      allow delete: if (request.auth != null && request.auth.uid == resource.data.a) || isAdmin();
     }
   }
 }

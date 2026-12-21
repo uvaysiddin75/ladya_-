@@ -86,7 +86,7 @@ Ladya.accountPage = function (el) {
   const M = Ladya.me, e = Ladya.net.esc;
   const GAMES = { chess: 'Шахматы', checkers: 'Шашки', ships: 'Морской бой', ttt: 'Крестики-нолики', sudoku: 'Судоку' };
   let msg = '', pickColor = M.COLORS[0], editing = false;
-  el.innerHTML = '<div class="wrap acc"><div id="acc-main"></div><div id="acc-set"></div><div id="acc-cloud"></div></div>';
+  el.innerHTML = '<div class="wrap acc"><div id="acc-main"></div><div id="acc-set"></div><div id="acc-cloud"></div><div id="acc-admin"></div></div>';
   const $ = id => el.querySelector('#' + id);
   const swatches = (sel, name) => `<div class="sw" role="radiogroup" aria-label="Цвет">${M.COLORS.map(c => `<button type="button" class="swb${c === sel ? ' on' : ''}" data-c="${c}" style="background:${c}" aria-label="Цвет ${c}" aria-pressed="${c === sel}"></button>`).join('')}</div>`;
   const stats = () => {
@@ -103,6 +103,7 @@ Ladya.accountPage = function (el) {
     const p = M.me();
     let h = '';
     if (p && !editing) {
+      if (F && F.profile() && F.profile().banned) h += '<p class="msg" role="alert">Аккаунт заблокирован администратором. Игра онлайн недоступна.</p>';
       h += `<div class="who"><span class="ava" style="background:${e(p.color)}">${e(p.nick.slice(0, 1).toUpperCase())}</span><div><h2>${e(p.nick)}</h2><p>${e(p.email || '')}</p></div></div>
         <div class="btns"><button class="btn ghost2" data-a="edit">Изменить профиль</button><button class="btn ghost2" data-a="logout">Выйти</button></div><h3>Моя статистика</h3>${stats()}`;
     } else if (p && editing) {
@@ -203,5 +204,6 @@ Ladya.accountPage = function (el) {
   M.on(() => { if (!el.hidden && !el.contains(document.activeElement)) main(); });
   render();
   Ladya.net.cloud($('acc-cloud'));
+  if (F && Ladya.adminPanel) Ladya.adminPanel($('acc-admin'));
   return { refresh: () => { msg = ''; editing = false; render(); } };
 };
