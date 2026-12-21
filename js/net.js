@@ -4,14 +4,15 @@ Ladya.voice = (function () {
   const muted0 = () => !Ladya.me.prefs().sound, rate = () => +Ladya.me.prefs().voiceRate || 1;
   const P = (window.claude && window.claude.use) ? window.claude.use('tts').then(t => { tts = t; ready = true; }).catch(() => { ready = true; }) : Promise.resolve();
   const synth = () => window.speechSynthesis || null;
-  const ruVoice = () => { const s = synth(); if (!s) return null; const v = s.getVoices(); return v.find(x => /^ru/i.test(x.lang)) || null; };
+  const ruVoice = lg => { const s = synth(); if (!s) return null; const v = s.getVoices(); return v.find(x => x.lang && x.lang.toLowerCase().startsWith(lg || 'ru')) || null; };
   const say = async (text, force) => {
     if ((!force && muted0()) || !text) return;
+    const I = Ladya.i18n, lg = I ? I.lang : 'ru'; if (I) text = I.tr(text);
     if (tts) {
-      try { await tts.speak(text, { language: 'ru', rate: Math.max(0.7, Math.min(1.5, rate() * 0.95)) }); return; } catch (e) { if (e && (e.code === 'not_granted')) tts = null; else return; }
+      try { await tts.speak(text, { language: lg, rate: Math.max(0.7, Math.min(1.5, rate() * 0.95)) }); return; } catch (e) { if (e && (e.code === 'not_granted')) tts = null; else return; }
     }
     const s = synth(); if (!s) return;
-    try { s.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'ru-RU'; const v = ruVoice(); if (v) u.voice = v; u.rate = rate() * 0.95; s.speak(u); } catch (e) { }
+    try { s.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = I ? I.speechLang() : 'ru-RU'; const v = ruVoice(lg); if (v) u.voice = v; u.rate = rate() * 0.95; s.speak(u); } catch (e) { }
   };
   const stop = () => { try { tts && tts.stop(); } catch (e) { } try { synth() && synth().cancel(); } catch (e) { } };
   const setMuted = m => { Ladya.me.setPref('sound', !m); if (m) stop(); cbs.forEach(f => f(m)); };
