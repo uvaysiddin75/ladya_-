@@ -99,12 +99,13 @@ Ladya.accountPage = function (el) {
   };
   const F = Ladya.fb;
   let tab = 'login';
+  const rt = () => { const pr = F && F.profile() || {}, r = pr.rating || {}, sk = Ladya.daily ? Ladya.daily.streak() : 0; return (r.chess ? ` <span class="tag">Шахматы: ${r.chess}</span>` : '') + (r.checkers ? ` <span class="tag">Шашки: ${r.checkers}</span>` : '') + (sk ? ` <span class="tag">🔥 ${sk} дн. подряд</span>` : ''); };
   const cloudMain = () => {
     const p = M.me();
     let h = '';
     if (p && !editing) {
       if (F && F.profile() && F.profile().banned) h += '<p class="msg" role="alert">Аккаунт заблокирован администратором. Игра онлайн недоступна.</p>';
-      h += `<div class="cover"><span class="ava" style="background:${e(p.color)}">${e(p.nick.slice(0, 1).toUpperCase())}</span><div><h2>${e(p.nick)}</h2><p>${e(p.email || '')}</p><span class="tag">${F && F.isAdmin && F.isAdmin() ? 'Администратор' : 'Игрок Ладьи'}</span></div></div>
+      h += `<div class="cover"><span class="ava" style="background:${e(p.color)}">${e(p.nick.slice(0, 1).toUpperCase())}</span><div><h2>${e(p.nick)}</h2><p>${e(p.email || '')}</p><span class="tag">${F && F.isAdmin && F.isAdmin() ? 'Администратор' : 'Игрок Ладьи'}</span>${rt()}</div></div>
         <div class="btns"><button class="btn ghost2" data-a="edit">Изменить профиль</button><button class="btn ghost2" data-a="logout">Выйти</button></div><h3>Моя статистика</h3>${stats()}`;
     } else if (p && editing) {
       h += `<h2>Профиль</h2><form class="accform" id="fedit"><label>Ник<input id="enick" maxlength="20" value="${e(p.nick)}" autocomplete="nickname"></label><label>Цвет аватара${swatches(pickColor)}</label>

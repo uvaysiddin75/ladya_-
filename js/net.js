@@ -138,12 +138,28 @@ Ladya.net = (function () {
         const m = g[mode] = g[mode] || { w: 0, l: 0, d: 0 };
         m[res] = (m[res] || 0) + 1;
         if (matchId) { cur.seen.push(matchId); cur.seen = cur.seen.slice(-200); }
+        if (mode === 'online' && matchId && (game === 'chess' || game === 'checkers')) {
+          try {
+            const ms = await n.db.doc('matches/' + matchId).get(), md = ms.exists ? ms.data() : null, opp = md && (md.a === n.me ? md.b : md.a);
+            if (opp) {
+              const os = await n.db.doc('players/' + opp).get(), od = os.exists ? os.data() : {};
+              const ro = (od.rating && od.rating[game]) || 1200; cur.rating = cur.rating || {};
+              const rm = cur.rating[game] || 1200, sc = res === 'w' ? 1 : res === 'd' ? 0.5 : 0, E = 1 / (1 + Math.pow(10, (ro - rm) / 400));
+              const tot = (m.w || 0) + (m.l || 0) + (m.d || 0), K = tot < 30 ? 32 : 20;
+              cur.rating[game] = Math.max(100, Math.round(rm + K * (sc - E)));
+            }
+          } catch (e) { }
+        }
         cur.updated = Date.now(); cur.nick = Ladya.me.me() ? Ladya.me.me().nick : (cur.nick || null);
         await ref.set(cur);
       } catch (e) { }
     });
     return queue;
   };
+
+  // приглашение по ссылке: ?m=<id партии>&g=<игра>
+  const INV = (() => { try { const q = new URLSearchParams(location.search), m = q.get('m'), g = q.get('g'); if (m && g && /^[\w-]{6,40}$/.test(m)) { try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { } return { m, g }; } } catch (e) { } return null; })();
+  const inviteUrl = (g, id) => location.origin + location.pathname + '?g=' + g + '&m=' + id + '#' + g;
 
   // лобби для игры онлайн
   function lobby(el, game, hooks) {
@@ -156,6 +172,7 @@ Ladya.net = (function () {
       if (!n) { el.innerHTML = offMsg(); return; }
       if (Ladya.fb && Ladya.fb.profile() && Ladya.fb.profile().banned) { el.innerHTML = '<p class="note">Аккаунт заблокирован администратором. Игра онлайн недоступна.</p>'; return; }
       if (n.canWrite === false) { el.innerHTML = '<p class="note">У вас доступ только на просмотр. Попросите владельца сайта дать вам права «Участник», чтобы играть онлайн.</p>'; return; }
+      if (INV && INV.g === game) { const iv = { m: INV.m }; INV.g = null; try { const r = n.db.doc('matches/' + iv.m), sn = await r.get(), d = sn.exists ? sn.data() : null; if (d) { if (!d.b && d.a !== n.me && d.status === 'open') { await r.update({ b: n.me, bn: Ladya.me.me() ? Ladya.me.me().nick : null, status: 'active', updated: Date.now() }); } if (d.a === n.me || d.b === n.me || (!d.b && d.status === 'open')) open(iv.m); } } catch (e) { } }
       const t = setTimeout(() => { if (!list.length) draw('Не удаётся загрузить список партий. Проверьте соединение.'); }, 10000);
       unsubList = n.db.collection('matches').where('game', '==', game).onSnapshot(async snap => {
         clearTimeout(t);
@@ -176,7 +193,7 @@ Ladya.net = (function () {
       const open = list.filter(m => m.status === 'open' && m.a !== n.me);
       const done = list.filter(m => (m.a === n.me || m.b === n.me) && m.status === 'over').slice(-3);
       const tcl = m => m.tc && +m.tc.base ? ` <small class="tcl">${Math.round(+m.tc.base / 6000) / 10}+${Math.round(+m.tc.inc / 1000)}</small>` : '';
-      const row = (m, btn) => `<div class="lrow${m.id === matchId ? ' on' : ''}"><span>${m.a === n.me ? 'Вы' : esc(nm[m.a])} — ${m.b ? (m.b === n.me ? 'вы' : esc(nm[m.b])) : '<i>ждём соперника</i>'}${tcl(m)}</span>${btn}</div>`;
+      const row = (m, btn) => `<div class="lrow${m.id === matchId ? ' on' : ''}"><span>${m.a === n.me ? 'Вы' : esc(nm[m.a])} — ${m.b ? (m.b === n.me ? 'вы' : esc(nm[m.b])) : '<i>ждём соперника</i>'}${tcl(m)}</span>${!m.b && m.a === n.me ? `<button class="mini-btn" data-a="invite" data-id="${esc(m.id)}">Пригласить друга</button>` : ''}${btn}</div>`;
       el.innerHTML = `${err ? `<p class="note">${esc(err)}</p>` : ''}
         <button class="btn" data-a="create">Создать партию</button>
         <p class="note">Создайте партию, и друг увидит её здесь у себя. ${Ladya.fb ? 'Отправьте другу ссылку на сайт: ему нужно зарегистрироваться и открыть этот же режим.' : 'Чтобы друг мог зайти, поделитесь сайтом через кнопку «Поделиться» с правами «Участник».'}</p>
@@ -184,6 +201,30 @@ Ladya.net = (function () {
         <b class="lh">Ждут соперника</b>${open.length ? open.map(m => row(m, `<button class="mini-btn" data-a="join" data-id="${esc(m.id)}">Играть</button>`)).join('') : '<p class="note">Пока никто не ждёт. Создайте партию сами.</p>'}
         ${done.length ? `<b class="lh">Недавние</b>${done.map(m => row(m, `<button class="mini-btn" data-a="open" data-id="${esc(m.id)}">Смотреть</button>`)).join('')}` : ''}`;
     };
+    const chatBox = document.createElement('div'); chatBox.className = 'mchat'; chatBox.hidden = true; el.insertAdjacentElement('afterend', chatBox);
+    let lastM = null;
+    const drawChat = (m, nm) => {
+      lastM = m; const part = n && (m.a === n.me || m.b === n.me);
+      if (!part || !m.b) { chatBox.hidden = true; return; }
+      const act = m.status === 'active', chat = (m.chat || []).slice(-40), keep = chatBox.querySelector('input') ? chatBox.querySelector('input').value : '';
+      const oppDraw = m.draw && m.draw !== n.me, myDraw = m.draw === n.me;
+      chatBox.hidden = false;
+      chatBox.innerHTML = `<b class="lh">Чат партии</b>
+        ${act ? (oppDraw ? '<div class="drawoffer">Соперник предлагает ничью <button class="mini-btn" data-c="accept">Принять</button><button class="mini-btn ghost" data-c="decline">Отказать</button></div>' : myDraw ? '<p class="note">Вы предложили ничью. Ждём ответа.</p>' : '<button class="mini-btn" data-c="offer">Предложить ничью</button>') : ''}
+        <div class="msgs" role="log">${chat.length ? chat.map(x => `<p${x.u === n.me ? ' class="mine"' : ''}><b>${x.u === n.me ? 'Вы' : esc((nm && nm[x.u]) || 'Соперник')}:</b> ${esc(x.x)}</p>`).join('') : '<p class="note">Сообщений пока нет.</p>'}</div>
+        <form class="cform"><input maxlength="200" placeholder="Написать сопернику" aria-label="Сообщение" autocomplete="off" value="${esc(keep)}"><button class="mini-btn" type="submit">Отправить</button><span class="qk"><button type="button" class="mini-btn ghost" data-q="Хорошая игра!">Хорошая игра!</button><button type="button" class="mini-btn ghost" data-q="Удачи!">Удачи!</button></span></form>`;
+      const ms = chatBox.querySelector('.msgs'); if (ms) ms.scrollTop = ms.scrollHeight;
+    };
+    const say = x => { x = String(x || '').trim().slice(0, 200); if (!x || !lastM || !n) return; const c = (lastM.chat || []).concat({ u: n.me, x, t: Date.now() }).slice(-60); lastM = Object.assign({}, lastM, { chat: c }); api.push({ chat: c }); };
+    chatBox.addEventListener('submit', e => { e.preventDefault(); const i = chatBox.querySelector('input'); say(i.value); i.value = ''; });
+    chatBox.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b || !lastM || !n) return;
+      if (b.dataset.q) return say(b.dataset.q);
+      const c = b.dataset.c;
+      if (c === 'offer') api.push({ draw: n.me });
+      else if (c === 'decline') api.push({ draw: null });
+      else if (c === 'accept' && lastM.status === 'active') api.push({ draw: null, status: 'over', result: { win: null, why: 'по согласию' } });
+    });
     const open = id => {
       if (unsubMatch) unsubMatch();
       matchId = id; draw();
@@ -192,6 +233,7 @@ Ladya.net = (function () {
         const m = Object.assign({ id }, s.data());
         const nm = await names([m.a, m.b]);
         if (m.an) nm[m.a] = String(m.an).slice(0, 20); if (m.bn && m.b) nm[m.b] = String(m.bn).slice(0, 20);
+        drawChat(m, nm);
         hooks.onMatch(m, { me: n.me, names: nm });
       }, () => { });
     };
@@ -214,14 +256,21 @@ Ladya.net = (function () {
           await ref.update({ b: n.me, bn: Ladya.me.me() ? Ladya.me.me().nick : null, status: 'active', updated: Date.now() });
           open(id);
         } else if (a === 'open') open(id);
+        else if (a === 'invite') {
+          const u = inviteUrl(game, id), txt = 'Давай сыграем партию в Ладье!';
+          if (navigator.share) { try { await navigator.share({ title: 'Ладья', text: txt, url: u }); b.disabled = false; return; } catch (e) { if (e && e.name === 'AbortError') { b.disabled = false; return; } } }
+          try { await navigator.clipboard.writeText(u); } catch (e) { }
+          draw('Ссылка на партию скопирована. Отправьте её другу: ' + u);
+        }
       } catch (err) { draw('Не получилось: ' + ((err && err.code) || 'ошибка сети')); }
     });
-    return {
+    const api = {
       async push(patch) { if (!n || !matchId) return; try { await n.db.doc('matches/' + matchId).update(Object.assign({ updated: Date.now() }, patch)); } catch (e) { hooks.onError && hooks.onError(e); } },
-      leave() { if (unsubMatch) unsubMatch(); unsubMatch = null; matchId = null; draw(); },
+      leave() { if (unsubMatch) unsubMatch(); unsubMatch = null; matchId = null; chatBox.hidden = true; draw(); },
       current: () => matchId,
       me: () => n && n.me
     };
+    return api;
   }
 
   // облачный профиль Claude: таблица лучших для игры онлайн
@@ -236,7 +285,8 @@ Ladya.net = (function () {
         for (const p of all) if (p.nick) nm[p.id] = String(p.nick).slice(0, 20);
         const score = p => { const s = p.stats || {}; let w = 0; for (const g in s) for (const m in s[g]) w += (s[g][m].w || 0) * (m === 'online' ? 3 : 1); return w; };
         const top = all.map(p => ({ id: p.id, sc: score(p) })).filter(p => p.sc > 0).sort((a, b) => b.sc - a.sc).slice(0, 10);
-        el.innerHTML = `<h3>Лучшие игроки</h3><p class="note">Победа над другом онлайн — 3 очка, над компьютером — 1 очко.</p>
+        const rk = (g, title) => { const r = all.filter(p => p.rating && p.rating[g]).sort((a, b) => b.rating[g] - a.rating[g]).slice(0, 10); return `<h3>${title}</h3>` + (r.length ? `<ol class="leader">${r.map(p => `<li${p.id === n.me ? ' class="me"' : ''}><span>${esc(nm[p.id] || 'Игрок')}${p.id === n.me ? ' (вы)' : ''}</span><b>${p.rating[g]}</b></li>`).join('')}</ol>` : '<p class="note">Рейтинг появится после первой партии онлайн.</p>'); };
+        el.innerHTML = `<p class="note">Рейтинг Эло: все начинают с 1200. Он меняется только после партий с живыми соперниками онлайн.</p>${rk('chess', 'Рейтинг в шахматах')}${rk('checkers', 'Рейтинг в шашках')}<h3>Лучшие игроки</h3><p class="note">Победа над другом онлайн — 3 очка, над компьютером — 1 очко.</p>
           <ol class="leader">${top.length ? top.map(p => `<li${p.id === n.me ? ' class="me"' : ''}><span>${esc(nm[p.id] || 'Игрок')}${p.id === n.me ? ' (вы)' : ''}</span><b>${p.sc}</b></li>`).join('') : '<li><span>Пока никто не набрал очков</span></li>'}</ol>`;
       };
       off = n.db.collection('players').onSnapshot(s => { all = s.docs.map(d => Object.assign({ id: d.id }, d.data())); render(); }, () => render());

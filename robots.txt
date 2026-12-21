@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://uvaysiddin75.github.io/ladya_-/sitemap.xml
