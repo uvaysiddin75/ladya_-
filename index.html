@@ -282,6 +282,11 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .gauthor{font-size:14px}
 .gauthor a{color:var(--coral);font-weight:700}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.dlg{border:0;border-radius:18px;padding:24px;max-width:min(92vw,400px);background:#fff;color:#1a1238;box-shadow:0 20px 60px #0006}
+.dlg::backdrop{background:#1a1238aa}.dlg h3{margin:0 0 8px;font-family:Unbounded,sans-serif}
+.dcard{margin:14px 0;padding:16px;border-radius:14px;background:#1a1238;color:#fff;display:grid;gap:6px}
+.dcard b{font-size:1.25rem;letter-spacing:.06em}.dcard span{opacity:.75;font-size:.85rem}
+.dbtn{display:flex;gap:8px;flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -322,12 +327,17 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 </div></section>
 <section class="band author" id="author"><div class="wrap">
   <div><span class="alabel">Автор проекта</span><b class="aname">UVAYSIDDIN VAFOYEV</b></div>
-  <div class="alinks"><a class="btn alt" href="https://t.me/EFUTBAL_STARTUVA10" target="_blank" rel="noopener">Telegram: @EFUTBAL_STARTUVA10</a><a class="btn main" href="https://t.me/EFOOTBALSTART" target="_blank" rel="noopener">Канал: @EFOOTBALSTART</a><a class="btn alt" id="donate" href="https://t.me/EFUTBAL_STARTUVA10" target="_blank" rel="noopener">Поддержать автора</a><button class="btn alt" id="share" type="button">Поделиться ссылкой</button></div>
+  <div class="alinks"><a class="btn alt" href="https://t.me/EFUTBAL_STARTUVA10" target="_blank" rel="noopener">Telegram: @EFUTBAL_STARTUVA10</a><a class="btn main" href="https://t.me/EFOOTBALSTART" target="_blank" rel="noopener">Канал: @EFOOTBALSTART</a><button class="btn alt" id="donate" type="button">Поддержать автора</button><button class="btn alt" id="share" type="button">Поделиться ссылкой</button></div>
 </div></section>
 <footer class="band"><div class="wrap"><span>Ладья · игровой портал · © UVAYSIDDIN VAFOYEV</span><span><a class="flink" href="https://t.me/EFUTBAL_STARTUVA10" target="_blank" rel="noopener">@EFUTBAL_STARTUVA10</a> · <a class="flink" href="https://t.me/EFOOTBALSTART" target="_blank" rel="noopener">@EFOOTBALSTART</a></span></div></footer>
 </div>
 </main>
 
+<dialog id="dlg" class="dlg"><h3>Поддержать автора</h3>
+<p>Спасибо, что играете в «Ладью». Если проект вам нравится, можно поддержать автора переводом на карту.</p>
+<div class="dcard"><span>Карта HUMO</span><b>9860 1001 2748 2345</b><span>UVAYSIDDIN VAFOYEV</span></div>
+<div class="dbtn"><button class="btn main" id="dcopy" type="button">Скопировать номер</button><button class="btn alt" id="dclose" type="button">Закрыть</button></div>
+</dialog>
 <div id="gate" class="gate" role="dialog" aria-modal="true" aria-labelledby="gt" hidden>
   <div class="gbox">
     <svg viewBox="0 0 40 40" class="glogo" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#ff5a36"/><path d="M12 31h16v-3h-2l-1-9h2v-7h-3v3h-2v-3h-4v3h-2v-3h-3v7h2l-1 9h-2z" fill="#fff"/></svg>
@@ -343,7 +353,15 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 <script src="js/gate.js"></script>
 <script>
 (function(){
-  window.addEventListener('load',function(){var d=document.getElementById('donate'),u=window.LADYA_DONATE_URL;if(d&&u)d.href=u;});
+  var dn=document.getElementById('donate'),dg=document.getElementById('dlg');
+  if(dn&&dg){
+    dn.onclick=function(){dg.showModal?dg.showModal():dg.setAttribute('open','');};
+    document.getElementById('dclose').onclick=function(){dg.close?dg.close():dg.removeAttribute('open');};
+    document.getElementById('dcopy').onclick=function(){
+      var n='9860100127482345',m=document.getElementById('dcopy'),done=function(){m.textContent='Скопировано';setTimeout(function(){m.textContent='Скопировать номер';},2000);};
+      if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(n).then(done,function(){prompt('Номер карты',n);});else prompt('Номер карты',n);
+    };
+  }
   var b=document.getElementById('share');
   if(b)b.onclick=function(){
     var url=location.href.split('#')[0],t='Ладья: шахматы, шашки и другие игры онлайн';
