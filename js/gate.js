@@ -1,6 +1,8 @@
 /* Приветственный экран: приглашение подписаться на Telegram-канал автора.
    Сайт не может проверить подписку, поэтому выбор запоминается на устройстве. */
 (function () {
+  // Чтобы снова требовать подписку перед входом, поставьте true в js/config.js (LADYA_REQUIRE_SUB)
+  if (!window.LADYA_REQUIRE_SUB) return;
   const KEY = 'ladya-sub-ok';
   let ok = false;
   try { ok = localStorage.getItem(KEY) === '1'; } catch (e) { }

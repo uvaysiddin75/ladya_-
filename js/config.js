@@ -10,3 +10,6 @@ window.LADYA_FIREBASE = {
 
 /* Ссылка для донатов (карта, Click, Payme, Boosty и т.п.). Пока пусто: кнопка «Поддержать автора» ведёт в Telegram автора. */
 window.LADYA_DONATE_URL = "";
+
+// Обязательная подписка на Telegram-канал перед входом на сайт: false — выключена, true — включена.
+window.LADYA_REQUIRE_SUB = false;
