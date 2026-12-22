@@ -46,15 +46,15 @@ Ladya.register('gems', function (root, api) {
   const VS = `#version 300 es
   layout(location=0) in vec4 p; layout(location=1) in vec4 a; layout(location=2) in vec2 l;
   uniform mat4 m; uniform vec3 o; uniform float time; out vec3 uv; out vec4 li; out float ds; flat out int fl;
-  void main(){ vec3 q=p.xyz/16.+o; int f=int(p.w+.5); vec2 wv=vec2(time*1.6+p.x*.05,time*1.3+p.z*.06);
-    if((f&1)==1&&a.y<.5) q.xz+=vec2(sin(wv.x+p.z*.03),cos(wv.y))*.07;
-    if((f&8)==8) q.y+=sin(time*1.4+p.x*.19635)*.025+sin(time*1.1+p.z*.3927)*.025-.03;
-    uv=vec3(a.xy/16.,a.z); if((f&8)==8) uv.xy+=vec2(time*.03,time*.02); li=vec4(l/250.,a.w/255.,0.); ds=length(q); fl=f; gl_Position=m*vec4(q,1.); }`;
+  void main(){ vec3 P=p.xyz*.5; vec3 q=P/16.+o; int f=int(p.w+.5); vec2 wv=vec2(time*1.6+P.x*.05,time*1.3+P.z*.06);
+    if((f&1)==1&&a.y<.5) q.xz+=vec2(sin(wv.x+P.z*.03),cos(wv.y))*.07;
+    if((f&8)==8) q.y+=sin(time*1.4+P.x*.19635)*.025+sin(time*1.1+P.z*.3927)*.025-.03;
+    uv=vec3(a.xy/32.,a.z); if((f&8)==8) uv.xy+=vec2(time*.03,time*.02); li=vec4(l/250.,a.w/255.,0.); ds=length(q); fl=f; gl_Position=m*vec4(q,1.); }`;
   const FS = `#version 300 es
   precision mediump float; precision mediump sampler2DArray; in vec3 uv; in vec4 li; in float ds; flat in int fl;
-  uniform sampler2DArray tx; uniform vec3 sky, fog; uniform float far, alpha, dark; out vec4 c;
+  uniform sampler2DArray tx; uniform vec3 sky, fog; uniform float far, alpha, dark, held; out vec4 c;
   void main(){ vec4 t=texture(tx,uv); if(alpha>.99){ if(t.a<.45) discard; t.rgb/=t.a; }
-    float s=li.x*li.x*.75+li.x*.25, b=li.y*li.y*.6+li.y*.4; vec3 lt=max(sky*s,vec3(1.08,.84,.56)*b)+min(sky*s,vec3(1.,.8,.6)*b)*.25+vec3(dark);
+    float bl=max(li.y,held*clamp(1.-ds/9.,0.,1.)); float s=li.x*li.x*.75+li.x*.25, b=bl*bl*.6+bl*.4; vec3 lt=max(sky*s,vec3(1.08,.84,.56)*b)+min(sky*s,vec3(1.,.8,.6)*b)*.25+vec3(dark);
     if((fl&2)==2) lt=vec3(1.05); vec3 r=t.rgb*min(lt,1.12)*li.z; float f=smoothstep(far*.55,far,ds); c=vec4(mix(r,fog,f),alpha); }`;
   const VB = `#version 300 es
   layout(location=0) in vec3 p; layout(location=1) in vec3 n; uniform mat4 m; out float s; out float y; void main(){ s=.8+n.y*.2+n.x*.07-n.z*.05; y=p.y; gl_Position=m*vec4(p,1.); }`;
@@ -110,16 +110,18 @@ Ladya.register('gems', function (root, api) {
   const trs = (x, y, z, ry, rx, rz) => { const a = Math.cos(ry), b = Math.sin(ry), c = Math.cos(rx || 0), d = Math.sin(rx || 0), e = Math.cos(rz || 0), f = Math.sin(rz || 0); return new Float32Array([a * e + b * d * f, c * f, -b * e + a * d * f, 0, -a * f + b * d * e, c * e, b * f + a * d * e, 0, b * c, -d, a * c, 0, x, y, z, 1]); };
 
   /* ================= состояние ================= */
-  let W = null, S = null, pl = null, mobs = [], parts = [], state = 'off', mode = 'adv', raf = 0, last = 0, clock = 0, scale = 1, dist = 4, queue = [], urgent = new Set();
-  let keys = {}, joy = null, look = null, digging = false, hold = false, dig = null, digCd = 0, target = null, aim = null, dirty = false, saveT = 0, hudT = 0, nightSaid = false, fps = { n: 0, t: 0 }, swing = 0, eyeOff = 0, bob = 0, msgT = 0, ambT = 5, shown = {}, ready = false, VP, day = 1, tab = 'bag', placeCd = 0;
+  let kitSay = false, W = null, S = null, pl = null, mobs = [], parts = [], state = 'off', mode = 'adv', raf = 0, last = 0, clock = 0, scale = 1, dist = 4, queue = [], urgent = new Set();
+  let keys = {}, joy = null, look = null, digging = false, hold = false, dig = null, digCd = 0, target = null, aim = null, dirty = false, saveT = 0, hudT = 0, nightSaid = false, fps = { n: 0, t: 0 }, swing = 0, eyeOff = 0, bob = 0, msgT = 0, ambT = 5, shown = {}, ready = false, VP, day = 1, tab = 'bag', placeCd = 0, chip = 'all', boxKey = null, moveN = 0;
   const creative = () => mode === 'work', cnt = id => S.inv[id] || 0;
   const cells = (id, n) => { S.inv[id] = cnt(id) + n; if (S.inv[id] <= 0) delete S.inv[id]; dirty = true; shown.bar = ''; };
 
   function newState(seed) { return { v: 1, seed, inv: {}, bar: Array(SLOTS).fill(0), sel: 0, tool: 0, time: .08, hp: 10, en: 10, home: null, q: 0, st: { got: {}, made: {}, placed: 0 }, sapl: [], beacon: null, edits: {} }; }
   function begin(m, fresh) {
     mode = m; let s = fresh ? null : api.load(KEY[m]); const isNew = !s || s.v !== 1;
-    if (isNew) { s = newState(Math.random() * 2147483647 | 0); if (m === 'work') { s.bar = [B.BRICK, B.PLANK, B.T_BLUE, B.GLASS, B.LAMP, B.MEADOW]; s.time = .2; } }
-    S = s; W = new G.World(S.seed, S.edits); W.onEdit = edited;
+    if (isNew) { s = newState(Math.random() * 2147483647 | 0); if (m === 'work') { s.bar = [B.BRICK, B.PLANK, B.DOORW, B.WINDOW, B.TORCH, B.S_ROOF]; s.time = .2; } }
+    S = s; S.eq = S.eq || {}; S.box = S.box || {}; const kit = m === 'adv' && !S.kit; // старым мирам набор тоже достаётся один раз
+    if (kit) { S.kit = 1; for (const [i, n] of [[B.DOORW, 1], [B.TORCH, 6], [B.WINDOW, 2], [B.PLANK, 16], [I.BREAD, 3], [I.HAT, 1]]) S.inv[i] = (S.inv[i] || 0) + n; [B.TORCH, B.DOORW, B.PLANK, I.BREAD].forEach(i => { const k = S.bar.findIndex(b => !b); if (k >= 0 && !S.bar.includes(i)) S.bar[k] = i; }); kitSay = true; }
+    W = new G.World(S.seed, S.edits); W.onEdit = edited;
     const sp = W.spawn(); if (!S.home) S.home = [sp.x, sp.y, sp.z]; const p = S.p || [sp.x, sp.y, sp.z, .6, -.05];
     pl = { x: p[0], y: p[1], z: p[2], yaw: p[3], pitch: p[4], vx: 0, vy: 0, vz: 0, w: .3, h: 1.7, ground: false, fly: !!S.fly && creative(), air: 10, fall: p[1], hurt: 0, kx: 0, kz: 0 };
     mobs = []; parts = []; urgent.clear(); queue = []; keys = {}; joy = look = null; digging = hold = false; dig = null; ready = false; nightSaid = false; shown = {}; scale = 1; dist = opt.dist; eyeOff = 0; msgT = 0; fps = { n: 0, t: 0, bad: 0 };
@@ -176,15 +178,21 @@ Ladya.register('gems', function (root, api) {
   /* ================= столкновения ================= */
   const AX = ['x', 'y', 'z'];
   function hits(e, x, y, z) {
-    for (let a = Math.floor(x - e.w); a <= Math.floor(x + e.w - 1e-6); a++) for (let c = Math.floor(z - e.w); c <= Math.floor(z + e.w - 1e-6); c++) for (let b = Math.floor(y); b <= Math.floor(y + e.h - 1e-6); b++) { const s = G.solidH(W.get(a, b, c)); if (s && y < b + s - 1e-6) return b + s; }
-    return 0;
+    let best = 0; const x0 = x - e.w, x1 = x + e.w, z0 = z - e.w, z1 = z + e.w;
+    // забор выше своего блока, поэтому смотрим и на блок ниже
+    for (let a = Math.floor(x0); a <= Math.floor(x1 - 1e-6); a++) for (let c = Math.floor(z0); c <= Math.floor(z1 - 1e-6); c++) for (let b = Math.floor(y) - 1; b <= Math.floor(y + e.h - 1e-6); b++) {
+      const id = W.get(a, b, c), d = D[id]; if (!d || !d.solid || (b + 1.5 < y)) continue;
+      if (d.op) { if (y < b + 1 - 1e-6) best = Math.max(best, b + 1); continue; }
+      for (const q of G.colBoxes(id, (u, v, w) => W.get(a + u, b + v, c + w))) if (y < b + q[4] / 16 - 1e-6 && y + e.h > b + q[1] / 16 + 1e-6 && x1 > a + q[0] / 16 + 1e-6 && x0 < a + q[3] / 16 - 1e-6 && z1 > c + q[2] / 16 + 1e-6 && z0 < c + q[5] / 16 - 1e-6) best = Math.max(best, b + q[4] / 16);
+    }
+    return best;
   }
   function slide(e, ax, d) {
     if (!d) return false; const n = Math.ceil(Math.abs(d) / .2), q = d / n;
     for (let i = 0; i < n; i++) {
       const p = [e.x, e.y, e.z]; p[ax] += q; const h = hits(e, ...p);
       if (h) {
-        if (ax === 1) { if (q < 0) e.y = Math.max(h, Math.min(e.y, h + .2)); else e.y = Math.floor(e.y + e.h + q) - e.h - 1e-4; e.vy = 0; }
+        if (ax === 1) { if (q < 0) e.y = Math.max(h, Math.min(e.y, h + .2)); e.vy = 0; }
         else { // подойти вплотную
           let lo = 0, hi = 1; for (let k = 0; k < 6; k++) { const m = (lo + hi) / 2, r = [e.x, e.y, e.z]; r[ax] += q * m; hits(e, ...r) ? hi = m : lo = m; } e[AX[ax]] += q * lo;
         }
@@ -215,8 +223,14 @@ Ladya.register('gems', function (root, api) {
     while (tt <= max) {
       const id = W.get(...c), ex = Math.min(...tm);
       if (id && id !== B.WATER) {
-        if (D[id].solid === .5) { const y0 = o[1] + d[1] * tt - c[1], y1 = o[1] + d[1] * ex - c[1]; if (Math.min(y0, y1) < .5) return { c, n: y0 > .5 ? [0, 1, 0] : n, id, d: tt }; }
-        else return { c, n, id, d: tt };
+        if (D[id].op || D[id].cross || D[id].leaf) return { c, n, id, d: tt };
+        const pad = D[id].solid ? 0 : 1; let hit = null, hd = max; // по мелочи вроде фонарика попасть чуть легче
+        for (const q of G.boxes(id, (u, v, w) => W.get(c[0] + u, c[1] + v, c[2] + w))) {
+          let a = 0, b = hd, m = null, ok = true;
+          for (let i = 0; i < 3 && ok; i++) { const k = 1 / (d[i] || 1e-9), u = (c[i] + (q[i] - pad) / 16 - o[i]) * k, v = (c[i] + (q[i + 3] + pad) / 16 - o[i]) * k, lo = Math.min(u, v); if (lo > a) { a = lo; m = [0, 0, 0]; m[i] = -st[i]; } b = Math.min(b, Math.max(u, v)); if (a > b) ok = false; }
+          if (ok) { hit = { c, n: m || n, id, d: a }; hd = a; }
+        }
+        if (hit) return hit;
       }
       const i = tm[0] < tm[1] ? (tm[0] < tm[2] ? 0 : 2) : tm[1] < tm[2] ? 1 : 2; tt = tm[i]; tm[i] += td[i]; c[i] += st[i]; n = [0, 0, 0]; n[i] = -st[i];
     }
@@ -231,6 +245,7 @@ Ladya.register('gems', function (root, api) {
     }
     return best;
   }
+  const facing = () => ((Math.round(pl.yaw / (Math.PI / 2)) % 4) + 4) % 4, SIDE = [[0, 0, -1], [-1, 0, 0], [0, 0, 1], [1, 0, 0]], worn = k => S.eq[k] && (creative() || cnt(S.eq[k])) ? S.eq[k] : 0;
   const near = (x, z) => [[x >> 4, z >> 4], [(x - 1) >> 4, z >> 4], [(x + 1) >> 4, z >> 4], [x >> 4, (z - 1) >> 4], [x >> 4, (z + 1) >> 4]];
   function edited(x, y, z) { // сразу перестроить свой участок, остальные, куда доходит свет, чуть позже
     for (const [a, b] of near(x, z)) urgent.add(G.key(a, b));
@@ -239,37 +254,52 @@ Ladya.register('gems', function (root, api) {
   const COL = { soil: '#8d6049', stone: '#8b86a6', wood: '#c98f58', leaf: '#46b78f', glass: '#c9f2f7' };
   function burst(x, y, z, col, n, sp) { for (let i = 0; i < n && parts.length < 90; i++) parts.push({ x: x + Math.random() * .7 - .35, y: y + Math.random() * .7 - .35, z: z + Math.random() * .7 - .35, vx: (Math.random() - .5) * sp, vy: Math.random() * sp * .9, vz: (Math.random() - .5) * sp, s: .05 + Math.random() * .08, t: .5 + Math.random() * .4, c: col }); }
   function give(id, n) { if (creative()) return; cells(id, n); S.st.got[id] = (S.st.got[id] || 0) + n; got(id, n); autoBar(id); quests(); }
-  function autoBar(id) { if ((id < 60 || G.FOOD[id]) && !S.bar.includes(id)) { const i = S.bar.findIndex(b => !b || !cnt(b)); if (i >= 0) S.bar[i] = id; shown.bar = ''; } }
+  function autoBar(id) { if ((D[id] || G.FOOD[id]) && !S.bar.includes(id)) { const i = S.bar.findIndex(b => !b || !cnt(b)); if (i >= 0) S.bar[i] = id; shown.bar = ''; } }
   function breakAt(q) {
     const [x, y, z] = q.c, id = q.id, d = D[id]; if (id === B.BASE) return;
     W.set(x, y, z, 0); snd(id, 1); burst(x + .5, y + .5, z + .5, d.gem ? '#ffd84a' : id === B.RED ? '#d9694a' : id === B.SAND ? '#f4d9ae' : COL[d.s], 9, 3.4);
     if (d.d) give(d.d, d.n || 1);
     if (d.leaf && !creative()) { if (id === B.APRI && Math.random() < .55) give(I.APRICOT, 1); if (Math.random() < .14) give(B.SAPL, 1); }
     if (id === B.CHEST && !creative()) { say(t('loot'), true); chime(); [[I.BREAD, 2], [I.WOOL, 2], [[I.TURQ, I.AMBER, I.LAPIS, I.GARNET][Math.random() * 4 | 0], 2], [I.SPARK, 1]].forEach(v => give(...v)); }
-    const up = W.get(x, y + 1, z); if (up && D[up].cross) { W.set(x, y + 1, z, 0); if (D[up].d) give(D[up].d, 1); }
+    if (d.fam === 'door') for (const k of [1, -1]) { const o = W.get(x, y + k, z); if (D[o].fam === 'door' && D[o].base === d.base) { W.set(x, y + k, z, 0); break; } }
+    if (id === B.BOX) { const k = q.c.join(), c = S.box[k]; if (c) { for (const i in c) cells(i, c[i]); delete S.box[k]; } }
+    const pop = (a, b, c) => { const o = W.get(a, b, c); W.set(a, b, c, 0); if (D[o].d) give(D[o].d, 1); }; // то, что держалось за этот блок, падает в рюкзак
+    const up = D[W.get(x, y + 1, z)]; if (up.cross || up.floor || (up.fam === 'lamp' && up.r === 4)) pop(x, y + 1, z);
+    const dn = D[W.get(x, y - 1, z)]; if (dn.hang || (dn.fam === 'lamp' && dn.r === 5)) pop(x, y - 1, z);
+    SIDE.forEach((v, r) => { const o = D[W.get(x - v[0], y, z - v[2])]; if ((o.fam === 'lamp' || o.fam === 'ladder') && o.r === r) pop(x - v[0], y, z - v[2]); });
     if (S.beacon && S.beacon.join() === q.c.join()) S.beacon = null;
     W.flow(x, y, z); if (!creative()) S.en = Math.max(0, S.en - .012);
   }
   const context = () => { // что сделает кнопка «Поставить»
     if (aim && aim.k === 'saiga') return 'comb'; const id = target && target.id;
-    if (id === B.DOOR || id === B.DOOR_O) return 'use'; if (id === B.BED) return 'sleep'; const h = S.bar[S.sel]; return G.FOOD[h] && (creative() || cnt(h)) ? 'eat' : 'put';
+    if (id === B.DOOR || id === B.DOOR_O || (id && D[id].fam === 'door') || (id === B.BOX && !creative())) return 'use'; if (id === B.BED) return 'sleep'; const h = S.bar[S.sel]; return G.FOOD[h] && (creative() || cnt(h)) ? 'eat' : 'put';
   };
   function use() {
     if (state !== 'play' || placeCd > 0) return; placeCd = .24; const c = context();
     if (c === 'comb') { if (aim.wool > 0) { say(t('wool')); return; } aim.wool = 90; give(I.WOOL, 2); snd(B.LEAF, 1); tone(430, .2, 'triangle', .08, 560); burst(aim.x, aim.y + .9, aim.z, '#f7e9d0', 8, 2); return; }
+    if (c === 'use' && target.id === B.BOX) { boxKey = target.c.join(); tone(260, .12, 'triangle', .1, 340); bag('box'); return; }
+    if (c === 'use' && D[target.id].fam === 'door') { // обе половины вместе; закрыть нельзя, пока кто-то стоит в проёме
+      const [x, y, z] = target.c, d = D[target.id], to = d.base + (d.r ^ 2), pt = [0]; for (const k of [1, -1]) { const o = D[W.get(x, y + k, z)]; if (pt.length < 2 && o.fam === 'door' && o.base === d.base) pt.push(k); }
+      if (pt.some(k => blocked(to, x, y + k, z))) return; for (const k of pt) W.set(x, y + k, z, to); noise(500, 3, .16, .4); tone(d.r < 2 ? 210 : 170, .14, 'triangle', .08, d.r < 2 ? 260 : 120); return;
+    }
     if (c === 'use') { const [x, y, z] = target.c, to = target.id === B.DOOR ? B.DOOR_O : B.DOOR; if (to === B.DOOR && inside(x, y, z)) return; for (const k of [0, 1, -1]) if (W.get(x, y + k, z) === target.id && !(to === B.DOOR && inside(x, y + k, z))) W.set(x, y + k, z, to); noise(500, 3, .16, .4); return; }
     if (c === 'sleep') { S.home = [target.c[0] + .5, target.c[1] + .51, target.c[2] + .5]; dirty = true; if (night()) { S.time = .04; S.hp = 10; mobs = mobs.filter(m => !m.foe); nightSaid = false; say(t('slept'), true); chime(); layer.classList.add('sleep'); setTimeout(() => layer && layer.classList.remove('sleep'), 700); } else say(t('day'), true); return; }
     const h = S.bar[S.sel];
-    if (c === 'eat') { if (creative()) return; if (S.en >= 10 && S.hp >= 10) { say(t('full')); return; } cells(h, -1); S.en = Math.min(10, S.en + G.FOOD[h]); S.hp = Math.min(10, S.hp + .5); noise(900, 2, .1, .4); setTimeout(() => noise(800, 2, .1, .4), 130); return; }
-    if (!h || (!creative() && !cnt(h))) { say(t('noitem')); return; } if (!target || h >= 60) return;
+    if (c === 'eat') { if (creative()) return; if (S.en >= 10 && S.hp >= 10) { say(t('full')); return; } cells(h, -1); S.en = Math.min(10, S.en + G.FOOD[h]); S.hp = Math.min(10, S.hp + (h === I.TEA ? 5 : .5)); noise(900, 2, .1, .4); setTimeout(() => noise(800, 2, .1, .4), 130); return; }
+    if (!h || (!creative() && !cnt(h))) { say(t('noitem')); return; } if (!target || !D[h]) return;
     let [x, y, z] = target.c; const full = { [B.H_PLANK]: B.PLANK, [B.H_POLISH]: B.POLISH, [B.H_BRICK]: B.BRICK }[h]; let id = h;
     if (full && target.id === h && target.n[1] === 1) id = full; else if (!D[target.id].cross) { x += target.n[0]; y += target.n[1]; z += target.n[2]; }
-    const was = W.get(x, y, z); if (was && was !== B.WATER && !D[was].cross && id !== full) return; if (D[id].solid && inside(x, y, z)) return;
+    const was = W.get(x, y, z); if (was && was !== B.WATER && !D[was].cross && id !== full) return; const n = D[target.id].cross ? [0, 1, 0] : target.n, fam = D[h].fam; id = id === h ? G.oriented(h, facing(), n) : id;
+    if (!id) { say(t('wall')); return; } if (D[id].hang && n[1] !== -1) { say(t('roof')); return; } if (D[id].solid && blocked(id, x, y, z)) return;
+    if (D[id].floor && !D[W.get(x, y - 1, z)].solid) return;
+    if (fam === 'door') { const o = W.get(x, y + 1, z); if (o && !D[o].cross || y > H - 4) { say(t('high')); return; } if (blocked(id, x, y + 1, z)) return; if (o && D[o].d) give(D[o].d, 1); W.set(x, y + 1, z, id); }
     if (D[id].cross && !D[W.get(x, y - 1, z)].op) return; if (was && D[was].cross && D[was].d) give(D[was].d, 1);
     if (!W.set(x, y, z, id)) return; if (!creative()) cells(h, -1); S.st.placed++; snd(id, .8); swing = 1;
     if (id === B.SAPL) S.sapl.push([x, y, z, 50 + Math.random() * 60]);
     if (id === B.BEACON) { S.beacon = [x, y, z]; if (!creative()) win(); else chime(); } quests();
   }
+  // мешает ли кто-нибудь поставить сюда блок (с учётом его формы)
+  const blocked = (id, x, y, z) => { const b = G.colBoxes(id, (u, v, w) => W.get(x + u, y + v, z + w)); return !!b && [pl, ...mobs].some(e => b.some(q => e.x + e.w > x + q[0] / 16 + .001 && e.x - e.w < x + q[3] / 16 - .001 && e.z + e.w > z + q[2] / 16 + .001 && e.z - e.w < z + q[5] / 16 - .001 && e.y + e.h > y + q[1] / 16 + .001 && e.y < y + q[4] / 16 - .001)); };
   const inside = (x, y, z) => [pl, ...mobs].some(e => e.x + e.w > x && e.x - e.w < x + 1 && e.z + e.w > z && e.z - e.w < z + 1 && e.y + e.h > y && e.y < y + 1);
   function digStep(dt) {
     digCd -= dt; const on = digging && state === 'play'; if (on) swing = Math.max(swing, .35);
@@ -297,8 +327,9 @@ Ladya.register('gems', function (root, api) {
     }
     if (hostile && foes < 3 && pl.y < 30 && W.light(Math.floor(pl.x), Math.floor(pl.y + 1), Math.floor(pl.z))[0] < 4) { const y0 = Math.floor(pl.y) + (Math.random() * 7 | 0) - 3; if (y0 > 1 && !W.get(x, y0, z) && !W.get(x, y0 + 1, z) && D[W.get(x, y0 - 1, z)].op) { const l = W.light(x, y0, z); if (l[0] < 3 && l[1] < 4) put('geode', y0); } }
   }
-  function hitMob(m) { m.hp -= 1 + S.tool * .5; m.hurt = .3; const dx = m.x - pl.x, dz = m.z - pl.z, q = Math.hypot(dx, dz) || 1; m.vx = dx / q * 7; m.vz = dz / q * 7; m.vy = 4; noise(700, 1, .12, .6); burst(m.x, m.y + .7, m.z, m.k === 'dust' ? '#b98cff' : '#8ff0e2', 5, 3); if (m.hp <= 0) { mobs.splice(mobs.indexOf(m), 1); burst(m.x, m.y + .7, m.z, m.k === 'dust' ? '#e6b8ff' : '#8b86a6', 16, 5); tone(500, .3, 'sine', .1, 1200); if (m.k === 'dust') give(I.SPARK, 1 + (Math.random() < .3 ? 1 : 0)); else give([I.TURQ, I.COPPER, I.SMOL, I.LAPIS][Math.random() * 4 | 0], 2); } }
-  function hurt(n, dx, dz) { if (creative() || pl.hurt > 0 || state !== 'play') return; S.hp -= n; pl.hurt = .7; if (dx !== undefined) { pl.kx = dx * 6; pl.kz = dz * 6; pl.vy = Math.max(pl.vy, 4); } tone(200, .2, 'sawtooth', .08, 110); $('gmhurt').classList.remove('on'); void $('gmhurt').offsetWidth; $('gmhurt').classList.add('on'); if (S.hp <= 0) die(); }
+  function hitMob(m) { m.hp -= Math.max(1 + S.tool * .5, worn('arm') ? G.GEAR[worn('arm')].dmg : 0); m.hurt = .3; const dx = m.x - pl.x, dz = m.z - pl.z, q = Math.hypot(dx, dz) || 1; m.vx = dx / q * 7; m.vz = dz / q * 7; m.vy = 4; noise(700, 1, .12, .6); burst(m.x, m.y + .7, m.z, m.k === 'dust' ? '#b98cff' : '#8ff0e2', 5, 3); if (m.hp <= 0) { mobs.splice(mobs.indexOf(m), 1); burst(m.x, m.y + .7, m.z, m.k === 'dust' ? '#e6b8ff' : '#8b86a6', 16, 5); tone(500, .3, 'sine', .1, 1200); if (m.k === 'dust') give(I.SPARK, 1 + (Math.random() < .3 ? 1 : 0)); else give([I.TURQ, I.COPPER, I.SMOL, I.LAPIS][Math.random() * 4 | 0], 2); } }
+  const armor = () => ['head', 'body', 'feet'].reduce((a, k) => a + (worn(k) ? G.GEAR[worn(k)].def : 0), 0);
+  function hurt(n, dx, dz, raw) { if (creative() || pl.hurt > 0 || state !== 'play') return; S.hp -= raw ? n : n * (1 - armor()); pl.hurt = .7; if (dx !== undefined) { pl.kx = dx * 6; pl.kz = dz * 6; pl.vy = Math.max(pl.vy, 4); } tone(200, .2, 'sawtooth', .08, 110); $('gmhurt').classList.remove('on'); void $('gmhurt').offsetWidth; $('gmhurt').classList.add('on'); if (S.hp <= 0) die(); }
   function mobStep(m, dt) {
     m.t += dt; m.ph += dt * Math.hypot(m.vx, m.vz) * 3.2; m.hurt = Math.max(0, m.hurt - dt); m.wool = Math.max(0, m.wool - dt); const dx = pl.x - m.x, dz = pl.z - m.z, q = Math.hypot(dx, dz), bx = Math.floor(m.x), by = Math.floor(m.y + .3), bz = Math.floor(m.z);
     if (q > 52 || !W.has(bx, bz) || m.y < 0) return false; const lt = W.light(bx, by, bz);
@@ -327,22 +358,23 @@ Ladya.register('gems', function (root, api) {
     let mx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0), mz = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0); if (joy) { mx = joy.x; mz = -joy.y; }
     const len = Math.hypot(mx, mz); if (len > 1) { mx /= len; mz /= len; }
     const run = keys.ShiftLeft || keys.ShiftRight || (joy && len > .92), jump = keys.Space || keys.jump, fast = run && mz > .3 && S.en > 0;
-    let sp = pl.fly ? (run ? 15 : 9) : feet ? 2.6 : fast ? 5.8 : 4.1; const s = Math.sin(pl.yaw), c = Math.cos(pl.yaw), tx = (mx * c - mz * s) * sp, tz = (-mx * s - mz * c) * sp, k = 1 - Math.exp(-dt * (pl.ground || pl.fly ? 14 : 5));
+    let sp = pl.fly ? (run ? 15 : 9) : feet ? 2.6 : (fast ? 5.8 : 4.1) * (worn('feet') ? 1.18 : 1); const s = Math.sin(pl.yaw), c = Math.cos(pl.yaw), tx = (mx * c - mz * s) * sp, tz = (-mx * s - mz * c) * sp, k = 1 - Math.exp(-dt * (pl.ground || pl.fly ? 14 : 5));
     pl.vx = lerp(pl.vx, tx, k); pl.vz = lerp(pl.vz, tz, k); pl.kx *= Math.exp(-dt * 6); pl.kz *= Math.exp(-dt * 6);
     if (pl.fly) { const v = (jump ? 1 : 0) - (keys.ControlLeft || keys.KeyC || keys.down ? 1 : 0); pl.vy = lerp(pl.vy, v * 8, 1 - Math.exp(-dt * 10)); }
     else if (feet) { pl.vy = lerp(pl.vy, jump ? 3.4 : -1.4, 1 - Math.exp(-dt * 5)); if (jump && !head && (Math.abs(pl.vx) + Math.abs(pl.vz) > .2)) pl.vy = Math.max(pl.vy, 5.2); }
-    else { pl.vy = Math.max(pl.vy - 25 * dt, -38); if (jump && pl.ground) { pl.vy = 8.3; pl.ground = false; S.en = Math.max(0, S.en - .01); } }
+    else if (D[W.get(bx, Math.floor(pl.y + .1), bz)].climb || D[W.get(bx, Math.floor(pl.y + .9), bz)].climb) { pl.vy = lerp(pl.vy, jump || mz > .3 && pl.pitch > -.9 ? 3.2 : mz < -.3 || mz > .3 ? -2.6 : 0, 1 - Math.exp(-dt * 14)); pl.fall = pl.y; }
+    else { pl.vy = Math.max(pl.vy - 25 * dt, -38); if (jump && !pl.ground && pl.vy < -1.6 && worn('back')) { pl.vy = -1.6; pl.fall = pl.y; pl.vx += -Math.sin(pl.yaw) * dt * 26; pl.vz += -Math.cos(pl.yaw) * dt * 26; } if (jump && pl.ground) { pl.vy = 8.3; pl.ground = false; S.en = Math.max(0, S.en - .01); } }
     if (W.has(bx, bz)) {
       walk(pl, (pl.vx + pl.kx) * dt, (pl.vz + pl.kz) * dt, pl.fly ? 0 : opt.step ? 1 : .5);
       const v = pl.vy, g0 = pl.ground; pl.ground = slide(pl, 1, v * dt) && v < 0; if (!pl.ground) pl.fall = Math.max(pl.fall, pl.y); if (feet || pl.fly) pl.fall = pl.y;
-      if (pl.ground) { const f = pl.fall - pl.y; if (f > 4.2) hurt(Math.floor((f - 3.2) * .8)); if (!g0 && f > .8) snd(W.get(bx, Math.floor(pl.y - .1), bz), .5); pl.fall = pl.y; if (pl.fly && keys.down) pl.fly = false; }
+      if (pl.ground) { const f = pl.fall - pl.y; if (f > (worn('feet') ? 6.2 : 4.2)) hurt(Math.floor((f - 3.2) * (worn('feet') ? .5 : .8))); if (!g0 && f > .8) snd(W.get(bx, Math.floor(pl.y - .1), bz), .5); pl.fall = pl.y; if (pl.fly && keys.down) pl.fly = false; }
       if (pl.y < -4) { pl.y = H; pl.vy = 0; }
     }
     if (state !== 'play') return;
     const hv = Math.hypot(pl.vx, pl.vz), b0 = Math.floor(bob / Math.PI); if (pl.ground && hv > .5) { bob += dt * hv * 1.9; if (Math.floor(bob / Math.PI) !== b0) snd(W.get(bx, Math.floor(pl.y - .1), bz), .16); }
     if (!creative()) {
-      S.en = Math.max(0, S.en - dt * (hv > 5 ? .035 : hv > .5 ? .014 : .006)); if (S.en > 4) S.hp = Math.min(10, S.hp + dt * .16); else if (S.en <= 0) S.hp = Math.max(2, S.hp - dt * .1); if (S.en < 2 && !shown.tired) { shown.tired = true; say(t('tired'), true); } if (S.en > 4) shown.tired = false;
-      pl.air = head ? pl.air - dt : Math.min(10, pl.air + dt * 5); if (pl.air < 0) { pl.air = 1.2; hurt(1.5); }
+      S.en = Math.max(0, S.en - dt * (hv > 5 ? .035 : hv > .5 ? .014 : .006) * (worn('head') === I.HAT ? .6 : 1)); if (S.en > 4) S.hp = Math.min(10, S.hp + dt * (worn('charm') ? .4 : .16)); else if (S.en <= 0) S.hp = Math.max(2, S.hp - dt * .1); if (S.en < 2 && !shown.tired) { shown.tired = true; say(t('tired'), true); } if (S.en > 4) shown.tired = false;
+      pl.air = head ? pl.air - dt : Math.min(10, pl.air + dt * 5); if (pl.air < 0) { pl.air = 1.2; hurt(1.5, undefined, undefined, true); }
     }
     aim = aimMob(4); target = ray(5.2); if (aim && target && target.d < Math.hypot(aim.x - pl.x, aim.y + .5 - eyeY(), aim.z - pl.z) - aim.w - .3) aim = null; digStep(dt); if (state !== 'play') return;
     if (Math.random() < dt * .9) spawnMob(); mobs = mobs.filter(m => mobStep(m, dt)); if (state !== 'play') return;
@@ -356,7 +388,7 @@ Ladya.register('gems', function (root, api) {
   function goHome() { const [x, y, z] = S.home; Object.assign(pl, { x, y, z, vx: 0, vy: 0, vz: 0, kx: 0, kz: 0, air: 10, fall: y, hurt: 1 }); S.hp = 10; S.en = Math.max(S.en, 6); mobs = []; state = 'load'; ready = false; $('gmdlg').innerHTML = `<div class="gmload"><b>${t('title')}</b><p>${t('load')}</p><div><i id="gmlp"></i></div></div>`; $('gmdlg').hidden = false; }
 
   /* ---------- задания ---------- */
-  const g = (id) => S.st.got[id] || 0, QS = [['trunk', () => [g(B.TRUNK), 4]], ['plank', () => [S.st.made[B.PLANK] ? 1 : 0, 1]], ['t1', () => [S.tool, 1]], ['slate', () => [g(B.SLATE), 12]], ['t2', () => [S.tool, 2]], ['lamp', () => [S.st.made[B.LAMP] ? 1 : 0, 1]], ['build', () => [S.st.placed, 40]], ['bed', () => [S.st.made[B.BED] ? 1 : 0, 1]], ['t3', () => [S.tool, 3]], ['t4', () => [S.tool, 4]], ['gems', () => [[I.TURQ, I.AMBER, I.LAPIS, I.GARNET, I.MOON].filter(g).length, 5]], ['spark', () => [g(I.SPARK), 5]], ['beacon', () => [S.st.win ? 1 : 0, 1]]];
+  const g = (id) => S.st.got[id] || 0, QS = [['trunk', () => [g(B.TRUNK), 4]], ['plank', () => [S.st.made[B.PLANK] ? 1 : 0, 1]], ['t1', () => [S.tool, 1]], ['slate', () => [g(B.SLATE), 12]], ['t2', () => [S.tool, 2]], ['lamp', () => [S.st.made[B.LAMP] || S.st.made[B.TORCH] ? 1 : 0, 1]], ['build', () => [S.st.placed, 40]], ['bed', () => [S.st.made[B.BED] ? 1 : 0, 1]], ['t3', () => [S.tool, 3]], ['t4', () => [S.tool, 4]], ['gems', () => [[I.TURQ, I.AMBER, I.LAPIS, I.GARNET, I.MOON].filter(g).length, 5]], ['spark', () => [g(I.SPARK), 5]], ['beacon', () => [S.st.win ? 1 : 0, 1]]];
   function quests() { if (creative()) return; while (S.q < QS.length) { const [a, b] = QS[S.q][1](); if (a < b) break; say('✓ ' + t('done') + ' ' + L.quest(QS[S.q][0]), true); chime(); S.q++; } shown.q = ''; }
   function win() { S.st.win = 1; quests(); for (let i = 0; i < 5; i++) setTimeout(() => { if (layer && S) { burst(S.beacon ? S.beacon[0] + .5 : pl.x, pl.y + 3, S.beacon ? S.beacon[2] + .5 : pl.z, ['#ffd84a', '#ff8fb1', '#8ff0e2'][i % 3], 24, 9); chime(); } }, i * 400); const cheer = () => { if (state !== 'play') { if (layer) setTimeout(cheer, 1000); return; } state = 'pause'; stopInput(); dialog(`<h2>${t('win')}</h2><p>${t('winT')}</p><button class="btn main" data-a="resume">${t('resume')}</button>`); }; setTimeout(cheer, 2600); save(); }
 
@@ -367,7 +399,7 @@ Ladya.register('gems', function (root, api) {
   function box(M, x, y, z, sx, sy, sz, col, rx, ry, rz) { const m = trs(x, y, z, ry || 0, rx || 0, rz || 0); for (let i = 0; i < 3; i++) { m[i] *= sx; m[4 + i] *= sy; m[8 + i] *= sz; } gl.uniformMatrix4fv(P2.u.m, false, mul(M, m)); const l = cur.l; gl.uniform4f(P2.u.col, col[0] * l[0], col[1] * l[1], col[2] * l[2], col[3] === undefined ? 1 : col[3]); gl.drawArrays(gl.TRIANGLES, 0, 36); }
   const C = {}; const hex = h => C[h] || (C[h] = rgb(h));
   function drawMob(m, cam) {
-    const bx = Math.floor(m.x), by = Math.floor(m.y + .5), bz = Math.floor(m.z), lt = W.light(bx, by, bz), s = lt[0] / 10 * day, b = lt[1] / 10; cur = { l: [Math.max(s, b * 1.05) + .07, Math.max(s, b * .85) + .07, Math.max(s, b * .6) + .09] }; if (m.hurt > 0) cur.l = [1.5, .6, .6];
+    const bx = Math.floor(m.x), by = Math.floor(m.y + .5), bz = Math.floor(m.z), lt = W.light(bx, by, bz), s = lt[0] / 10 * day, b = Math.max(lt[1] / 10, cur0.held * clamp(1 - Math.hypot(m.x - cam[0], m.z - cam[2]) / 9, 0, 1)); cur = { l: [Math.max(s, b * 1.05) + .07, Math.max(s, b * .85) + .07, Math.max(s, b * .6) + .09] }; if (m.hurt > 0) cur.l = [1.5, .6, .6];
     const d = Math.hypot(m.x - cam[0], m.z - cam[2]); gl.uniform4f(P2.u.fog, ...cur0.fog, sst(cur0.far * .55, cur0.far, d));
     const M = mul(VP, trs(m.x - cam[0], m.y - cam[1], m.z - cam[2], m.yaw)), sw = Math.sin(m.ph), mv = Math.min(1, Math.hypot(m.vx, m.vz)), q = (x, y, z, a, b2, c, col, rx, ry, rz) => box(M, x, y, z, a, b2, c, hex(col), rx, ry, rz);
     if (m.k === 'saiga') {
@@ -401,12 +433,12 @@ Ladya.register('gems', function (root, api) {
     // видимые участки
     const pn = []; for (let i = 0; i < 3; i++) for (const s of [1, -1]) { if (i === 2 && s < 0) continue; pn.push([VP[3] + s * VP[i], VP[7] + s * VP[4 + i], VP[11] + s * VP[8 + i], VP[15] + s * VP[12 + i]]); }
     const vis = []; for (const c of W.chunks.values()) { if (!c.gs && !c.gw) continue; const x = c.cx * CS - cam[0], y = -cam[1], z = c.cz * CS - cam[2], x1 = x + CS, y1 = y + c.top + 2, z1 = z + CS; const q = Math.hypot(x + 8, z + 8); if (q > far + 12) continue; if (pn.every(p => p[0] * (p[0] > 0 ? x1 : x) + p[1] * (p[1] > 0 ? y1 : y) + p[2] * (p[2] > 0 ? z1 : z) + p[3] > 0)) vis.push([q, c, x, y, z]); } vis.sort((a, b) => a[0] - b[0]);
-    gl.useProgram(P1.p); let U = P1.u; const sk = mix3([.24, .22, .42], mix3([1.02, 1, .97], [1.05, .78, .66], dusk * .5), dl), lit = mix3(sk, sk, 0); gl.uniformMatrix4fv(U.m, false, VP); gl.uniform1f(U.time, clock % 2000); gl.uniform3f(U.sky, ...lit); gl.uniform3f(U.fog, ...fog); gl.uniform1f(U.far, fr); gl.uniform1f(U.alpha, 1); gl.uniform1f(U.dark, .1); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, texA); gl.uniform1i(U.tx, 0);
+    gl.useProgram(P1.p); let U = P1.u; const sk = mix3([.24, .22, .42], mix3([1.02, 1, .97], [1.05, .78, .66], dusk * .5), dl), lit = mix3(sk, sk, 0); gl.uniformMatrix4fv(U.m, false, VP); gl.uniform1f(U.time, clock % 2000); gl.uniform3f(U.sky, ...lit); gl.uniform3f(U.fog, ...fog); gl.uniform1f(U.far, fr); gl.uniform1f(U.alpha, 1); gl.uniform1f(U.dark, .1); const hs = S.bar[S.sel], held = (hs === B.TORCH || hs === B.LAMP) && (creative() || cnt(hs)) ? .85 : 0; cur0.held = held; gl.uniform1f(U.held, held); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, texA); gl.uniform1i(U.tx, 0);
     for (const [, c, x, y, z] of vis) if (c.gs) { gl.uniform3f(U.o, x, y, z); gl.bindVertexArray(c.gs.v); gl.drawElements(gl.TRIANGLES, c.gs.n, gl.UNSIGNED_INT, 0); }
     gl.useProgram(P2.p); gl.bindVertexArray(cubeV); for (const m of mobs) drawMob(m, cam);
     const li = W.light(bx, by, bz), lv = Math.max(li[0] / 10 * day, li[1] / 10) * .95 + .08; cur = { l: [lv, lv, lv] }; for (const p of parts) { gl.uniform4f(P2.u.fog, ...fog, 0); box(VP, p.x - cam[0], p.y - cam[1], p.z - cam[2], p.s, p.s, p.s, hex(p.c), p.t * 5, p.t * 7); }
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-    if (target && state === 'play' && !aim) { const q = target.c, hh = D[target.id].solid === .5 ? .5 : 1, e = dig ? dig.p : 0, m = trs(q[0] + .5 - cam[0], q[1] + hh / 2 - cam[1], q[2] + .5 - cam[2], 0); m[0] = m[10] = 1.006; m[5] = hh * 1.006; gl.uniformMatrix4fv(P2.u.m, false, mul(VP, m)); gl.uniform4f(P2.u.fog, 0, 0, 0, 0); if (e) { gl.uniform4f(P2.u.col, 1, .85, .3, e * .4); gl.drawArrays(gl.TRIANGLES, 0, 36); } gl.uniform4f(P2.u.col, ...(e ? [1.2, 1, .4, 1] : [.1, .07, .22, .65])); gl.drawArrays(gl.LINES, 36, 24); }
+    if (target && state === 'play' && !aim) { const q = target.c, bs = G.boxes(target.id, (a, b, c) => W.get(q[0] + a, q[1] + b, q[2] + c)), lo = [0, 1, 2].map(i => Math.min(...bs.map(b => b[i])) / 16), hi = [3, 4, 5].map(i => Math.max(...bs.map(b => b[i])) / 16), e = dig ? dig.p : 0, m = trs(q[0] + (lo[0] + hi[0]) / 2 - cam[0], q[1] + (lo[1] + hi[1]) / 2 - cam[1], q[2] + (lo[2] + hi[2]) / 2 - cam[2], 0); m[0] = hi[0] - lo[0] + .008; m[5] = hi[1] - lo[1] + .008; m[10] = hi[2] - lo[2] + .008; gl.uniformMatrix4fv(P2.u.m, false, mul(VP, m)); gl.uniform4f(P2.u.fog, 0, 0, 0, 0); if (e) { gl.uniform4f(P2.u.col, 1, .85, .3, e * .4); gl.drawArrays(gl.TRIANGLES, 0, 36); } gl.uniform4f(P2.u.col, ...(e ? [1.2, 1, .4, 1] : [.1, .07, .22, .65])); gl.drawArrays(gl.LINES, 36, 24); }
     gl.useProgram(P1.p); U = P1.u; gl.uniform1f(U.alpha, .72); gl.disable(gl.CULL_FACE); for (let i = vis.length - 1; i >= 0; i--) { const [, c, x, y, z] = vis[i]; if (c.gw) { gl.uniform3f(U.o, x, y, z); gl.bindVertexArray(c.gw.v); gl.drawElements(gl.TRIANGLES, c.gw.n, gl.UNSIGNED_INT, 0); } } gl.enable(gl.CULL_FACE);
     gl.useProgram(P2.p); gl.bindVertexArray(cubeV); gl.uniform4f(P2.u.fog, 0, 0, 0, 0); cur = { l: [1, 1, 1] };
     if (S.beacon) { const [x, y, z] = S.beacon; gl.depthMask(false); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); for (const [a, b] of [[.9, .14], [.45, .3]]) box(VP, x + .5 - cam[0], y + 41 - cam[1], z + .5 - cam[2], a, 80, a, [.6, .95, .95, b], 0, clock * .5); gl.depthMask(true); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); }
@@ -414,7 +446,11 @@ Ladya.register('gems', function (root, api) {
     if (state === 'play' || state === 'pause') {
       gl.clear(gl.DEPTH_BUFFER_BIT); cur = { l: [Math.max(li[0] / 10 * day, li[1] / 10 * 1.05) + .1, Math.max(li[0] / 10 * day, li[1] / 10 * .85) + .1, Math.max(li[0] / 10 * day, li[1] / 10 * .6) + .12] };
       const a = Math.sin(swing * Math.PI) * .8 + (digging ? Math.sin(clock * 16) * .28 : 0), M = mul(PR, trs(Math.min(.62, .62 * as * ty / .9) + Math.cos(bob * .5) * .012, -.5 - a * .06 + Math.sin(bob) * .012, -.95, .35, -.5 - a, .12));
-      if (S.tool || creative()) { box(M, 0, .1, 0, .05, .8, .05, hex('#a8693a')); const c = hex([0, '#d9a066', '#a29dbf', '#ea8a4c', '#4a6cf0'][creative() ? 4 : S.tool]); box(M, 0, .48, -.02, .09, .1, .12, hex('#2b2344')); box(M, 0, .455, -.14, .17, .05, .2, c, -.25); box(M, 0, .4, -.29, .24, .04, .16, c, -.5); }
+      if (cur0.held) { const o = cur.l, Q = mul(PR, trs(-Math.min(.5, .5 * as * ty / .9), -.44 + Math.sin(bob) * .012, -.95, .3)); box(Q, 0, -.32, .06, .1, .3, .1, hex('#2bb8a4'), -.3); box(Q, 0, -.15, 0, .11, .1, .11, hex('#ff5a36')); cur.l = [1, 1, 1]; box(Q, 0, .07, -.02, .15, .2, .15, hex('#ffe07a')); box(Q, 0, .07, .057, .07, .13, .01, hex('#fffbe6')); for (const y of [-.05, .185]) box(Q, 0, y, -.02, .19, .035, .19, hex('#3b3350')); box(Q, 0, .23, -.02, .07, .06, .07, hex('#3b3350')); cur.l = o; }
+      const arm = aim && aim.foe && worn('arm');
+      if (arm === I.CLUB) { box(M, 0, .1, 0, .06, .7, .06, hex('#a8693a')); box(M, 0, .48, 0, .17, .24, .17, hex('#c98f58')); box(M, 0, .48, 0, .2, .06, .2, hex('#8b86a6')); }
+      else if (arm) { const c = hex(arm === I.SABER ? '#ea8a4c' : '#4a6cf0'); box(M, 0, -.1, 0, .05, .24, .06, hex('#5a2c3e')); box(M, 0, .03, 0, .05, .04, .2, hex('#ffd84a')); box(M, 0, .24, -.01, .03, .4, .1, c); box(M, 0, .52, -.07, .03, .24, .09, c, -.4); }
+      else if (S.tool || creative()) { box(M, 0, .1, 0, .05, .8, .05, hex('#a8693a')); const c = hex([0, '#d9a066', '#a29dbf', '#ea8a4c', '#4a6cf0'][creative() ? 4 : S.tool]); box(M, 0, .48, -.02, .09, .1, .12, hex('#2b2344')); box(M, 0, .455, -.14, .17, .05, .2, c, -.25); box(M, 0, .4, -.29, .24, .04, .16, c, -.5); }
       else { box(M, .03, -.1, 0, .13, .34, .13, hex('#2bb8a4')); box(M, .03, .09, 0, .17, .06, .17, hex('#ffd84a')); box(M, .03, .2, 0, .15, .18, .13, hex('#ff5a36')); box(M, -.06, .16, -.02, .06, .11, .07, hex('#ff5a36'), 0, 0, .5); }
     }
     gl.disable(gl.BLEND); gl.bindVertexArray(null);
@@ -441,13 +477,13 @@ Ladya.register('gems', function (root, api) {
   }
   function perf(ms) { if (state !== 'play' || ms > 400) return; fps.t += ms; if (++fps.n < 90) return; const a = fps.t / fps.n; fps.n = fps.t = 0; if (a > 34) { if (++fps.bad < 2) return; fps.bad = 0; if (scale > .6) { scale -= .15; resize(); } else if (dist > 3) dist--; } else fps.bad = 0; }
   function start() { // не застрять в блоке
-    for (let i = 0; i < 40 && hits(pl, pl.x, pl.y, pl.z); i++) pl.y = Math.floor(pl.y) + 1; pl.fall = pl.y; $('gmdlg').hidden = true; $('gmdlg').innerHTML = ''; state = 'play'; shown = {}; quests(); hud(9); lock();
+    for (let i = 0; i < 40 && hits(pl, pl.x, pl.y, pl.z); i++) pl.y = Math.floor(pl.y) + 1; pl.fall = pl.y; $('gmdlg').hidden = true; $('gmdlg').innerHTML = ''; state = 'play'; shown = {}; quests(); if (kitSay) { kitSay = false; dirty = true; say(t('kit'), true); } hud(9); lock();
   }
 
   /* ================= панели ================= */
   function hud(dt) {
     hudT += dt; const ring = $('gmaim'); ring.style.setProperty('--p', dig ? Math.min(100, dig.p * 100) : 0); ring.classList.toggle('mob', !!aim); if (hudT < .12) return; hudT = 0;
-    const bars = creative() ? '' : [['hp', S.hp], ['en', S.en]].concat(pl.air < 9.8 ? [['air', pl.air]] : []).map(([k, v]) => `<div class="gmb ${k}" role="img" aria-label="${t(k)}: ${Math.ceil(v)}"><span>${t(k)}</span><i style="--v:${Math.round(clamp(v, 0, 10) * 5) * 2}%"></i></div>`).join(''); if (bars !== shown.bars) $('gmbars').innerHTML = shown.bars = bars;
+    const bars = creative() ? '' : [['hp', S.hp], ['en', S.en]].concat(armor() ? [['def', armor() / .6 * 10]] : []).concat(pl.air < 9.8 ? [['air', pl.air]] : []).map(([k, v]) => `<div class="gmb ${k}" role="img" aria-label="${t(k)}: ${Math.ceil(v)}"><span>${t(k)}</span><i style="--v:${Math.round(clamp(v, 0, 10) * 5) * 2}%"></i></div>`).join(''); if (bars !== shown.bars) $('gmbars').innerHTML = shown.bars = bars;
     const bk = JSON.stringify([S.bar, S.sel, S.bar.map(i => cnt(i)), Ladya.i18n && Ladya.i18n.lang]); if (bk !== shown.bar) { shown.bar = bk; $('gmbar').innerHTML = slots(); }
     const c = context(), l = t(c); if (l !== shown.put) $('gmputl').textContent = shown.put = l; const wet = W.get(Math.floor(pl.x), Math.floor(eyeY()), Math.floor(pl.z)) === B.WATER; $('gmwater').classList.toggle('on', wet);
     layer.classList.toggle('flying', pl.fly); layer.classList.toggle('low', !creative() && S.hp < 3);
@@ -464,16 +500,35 @@ Ladya.register('gems', function (root, api) {
     dialog(`<h2>${t('pause')}</h2><button class="btn main" data-a="resume">${t('resume')}</button><p>${t('dist')}</p>${seg('dist', [[4, t('near')], [6, t('mid')], [9, t('far')]])}<label class="gmrange">${t('sens')}<input type="range" min="0.4" max="2.2" step="0.1" value="${opt.sens}" data-r="sens"></label>${tg('step', 'step')}${tg('sound', 'sound')}${creative() ? '' : tg('peace', 'peace')}<details><summary>${t(TOUCH ? 'touch' : 'keys')}</summary><p>${t(TOUCH ? 'touchT' : 'keysT')}</p></details><button class="btn gmghost" data-a="exit">${t('exit')}</button>`);
   }
   function resume() { if (state !== 'pause') return; $('gmdlg').hidden = true; $('gmdlg').innerHTML = ''; state = 'play'; last = performance.now(); shown = {}; lock(); }
+  const SLOT = ['head', 'body', 'feet', 'arm', 'back', 'charm'];
+  const about = id => { const g = G.GEAR[id], a = []; if (!g) return ''; if (g.dmg) a.push(`${t('dmg')} ${g.dmg}`); if (g.def) a.push(`${t('def')} ${Math.round(g.def * 100)}%`); if (L.effect(id)) a.push(L.effect(id)); return a.join('. '); };
+  const chips = (list, has) => `<div class="gmchips">${list.map(k => `<button data-chip="${k}" aria-pressed="${k === chip}" ${has(k) ? '' : 'class="none"'}>${t(k === 'home' ? 'home2' : k)}</button>`).join('')}</div>`;
+  const cell = (id, n, a) => `<button class="gmit ${G.GEAR[id] && S.eq[G.GEAR[id].s] === id ? 'worn' : ''}" ${a}="${id}"><img alt="" src="${A.icon(id)}">${n ? `<b>${n}</b>` : ''}<span>${nm(id)}</span></button>`;
   function bag(tb) {
-    if (state !== 'play' && state !== 'pause') return; state = 'pause'; stopInput(); tab = tb || (creative() ? 'bag' : tab); const inv = creative() ? G.BUILD : Object.keys(S.inv).map(Number).sort((a, b) => a - b); let body = '';
-    const top0 = layer.querySelector('.gmscroll') ? layer.querySelector('.gmscroll').scrollTop : 0, same = shown.tab === tab;
-    if (tab === 'bag') body = `<p class="gmhint">${inv.length ? t('bagH') : t('empty')}</p><div class="gmgrid">${S.tool && !creative() ? `<div class="gmit tool"><img alt="" src="${A.icon('t' + S.tool)}"><span>${nm('t' + S.tool)}</span></div>` : ''}${inv.map(id => `<button class="gmit" data-i="${id}"><img alt="" src="${A.icon(id)}">${creative() ? '' : `<b>${cnt(id)}</b>`}<span>${nm(id)}</span></button>`).join('')}</div>`;
-    else if (tab === 'craft') {
-      const row = (id, n, need, a) => { const ok = Object.keys(need).every(k => cnt(k) >= need[k]); return [ok, `<div class="gmrec ${ok ? 'ok' : ''}"><img alt="" src="${A.icon(id)}"><div><b>${nm(id)}${n > 1 ? ' ×' + n : ''}</b><p>${Object.keys(need).map(k => `<span class="${cnt(k) >= need[k] ? 'y' : ''}"><img alt="" src="${A.icon(+k)}">${nm(k)} ${Math.min(cnt(k), need[k])}/${need[k]}</span>`).join('')}</p></div><button class="btn main" data-m="${a}" ${ok ? '' : 'disabled'}>${t('make')}</button></div>`]; };
-      const rows = G.RECIPES.map((r, i) => row(r[0], r[1], r[2], i)).sort((a, b) => b[0] - a[0]); if (S.tool < 4) rows.unshift(row('t' + (S.tool + 1), 1, G.TOOLS[S.tool + 1], 'tool')); body = rows.map(r => r[1]).join('');
+    if (state !== 'play' && state !== 'pause') return; state = 'pause'; stopInput(); tab = tb || tab; if (creative() || (tab === 'box' && !boxKey)) tab = 'bag'; let body = '', cls = '';
+    const old = layer.querySelector('.gmscroll'), oc = layer.querySelector('.gmchips'), same = shown.tab === tab + chip, top0 = old ? old.scrollTop : 0, left0 = oc ? oc.scrollLeft : 0, order = id => G.CATS.indexOf(G.cat(id)) * 1000 + id;
+    const inv = (creative() ? G.BUILD : Object.keys(S.inv).map(Number)).slice().sort((a, b) => creative() ? 0 : order(a) - order(b)), list = inv.filter(id => chip === 'all' || G.cat(id) === chip), num = id => creative() ? 0 : cnt(id);
+    if (tab === 'bag') {
+      const eq = {}; SLOT.forEach(k => eq[k] = worn(k)); eq.tool = S.tool; cls = 'gmtwo';
+      const slot = k => { const id = k === 'tool' ? (S.tool ? 't' + S.tool : 0) : eq[k]; return `<button class="gmeq ${id ? 'on' : ''}" data-eq="${k}" ${k === 'tool' || !id ? 'data-find="1"' : ''} aria-label="${t(k)}: ${id ? nm(id) : '—'}">${id ? `<img alt="" src="${A.icon(id)}">` : ''}<span>${t(k)}</span></button>`; };
+      const hero = creative() ? '' : `<div class="gmman"><div class="gmdoll"><div>${['head', 'body', 'feet'].map(slot).join('')}</div><figure>${A.hero(eq)}</figure><div>${['arm', 'tool', 'back', 'charm'].map(slot).join('')}</div></div><p>${t('def')} <b>${Math.round(armor() * 100)}%</b> · ${t('dmg')} <b>${Math.max(1 + S.tool * .5, eq.arm ? G.GEAR[eq.arm].dmg : 0)}</b></p></div>`;
+      body = `${hero}<div class="gmstuff">${chips(G.CATS.filter(k => !creative() || !['gear', 'food', 'mat'].includes(k)), k => k === 'all' || inv.some(i => G.cat(i) === k))}<p class="gmhint">${inv.length ? (list.length ? t(chip === 'gear' ? 'gearH' : 'bagH') : t('nocat')) : t('empty')}</p><div class="gmgrid">${list.map(id => cell(id, num(id), 'data-i')).join('')}</div></div>`;
+    } else if (tab === 'box') {
+      const c = S.box[boxKey] || {}, ks = Object.keys(c).map(Number).sort((a, b) => order(a) - order(b)); cls = 'gmtwo half';
+      body = `<div class="gmstuff"><p class="gmhint">${t('boxH')}</p><div class="gmgrid">${ks.map(id => cell(id, c[id], 'data-take')).join('') || `<p class="gmhint">${t('boxE')}</p>`}</div></div><div class="gmstuff"><h3>${t('bag')}</h3><div class="gmgrid">${inv.map(id => cell(id, num(id), 'data-give')).join('') || `<p class="gmhint">${t('nocat')}</p>`}</div></div>`;
+    } else if (tab === 'craft') {
+      const row = (id, n, need, a) => { const ok = Object.keys(need).every(k => cnt(k) >= need[k]); return [ok, `<div class="gmrec ${ok ? 'ok' : ''}"><img alt="" src="${A.icon(id)}"><div><b>${nm(id)}${n > 1 ? ' ×' + n : ''}</b>${about(id) ? `<small>${about(id)}</small>` : ''}<p>${Object.keys(need).map(k => `<span class="${cnt(k) >= need[k] ? 'y' : ''}"><img alt="" src="${A.icon(+k)}">${nm(k)} ${Math.min(cnt(k), need[k])}/${need[k]}</span>`).join('')}</p></div><button class="btn main" data-m="${a}" ${ok ? '' : 'disabled'}>${t('make')}</button></div>`, id]; };
+      const all = G.RECIPES.map((r, i) => row(r[0], r[1], r[2], i)); if (S.tool < 4) all.unshift(row('t' + (S.tool + 1), 1, G.TOOLS[S.tool + 1], 'tool'));
+      const rows = all.filter(r => chip === 'all' || G.cat(r[2]) === chip).sort((a, b) => b[0] - a[0]); body = chips(G.CATS.filter(k => k !== 'mat'), k => k === 'all' || all.some(r => r[0] && G.cat(r[2]) === k)) + (rows.map(r => r[1]).join('') || `<p class="gmhint">${t('nocat')}</p>`);
     } else body = QS.map(([k, f], i) => { const [a, b] = f(); return `<div class="gmq ${i < S.q ? 'ok' : i === S.q ? 'now' : ''}"><i>${i < S.q ? '✓' : i + 1}</i><span>${L.quest(k)}</span>${b > 1 ? `<b>${Math.min(a, b)}/${b}</b>` : ''}</div>`; }).join('');
-    dialog(`<div class="gmtabs">${(creative() ? ['bag'] : ['bag', 'craft', 'tasks']).map(k => `<button data-tab="${k}" aria-pressed="${k === tab}">${t(k)}</button>`).join('')}<button class="gmx" data-a="resume" aria-label="${t('close')}">✕</button></div><div class="gmscroll">${body}</div>${tab === 'bag' ? `<div class="gmbar in">${slots()}</div>` : ''}`);
-    layer.querySelector('.gmbox').classList.add('wide'); if (same) layer.querySelector('.gmscroll').scrollTop = top0; shown.tab = tab;
+    const foot = tab === 'bag' ? `<div class="gmbar in">${slots()}</div>` : tab === 'box' ? `<div class="gmseg">${[[1, 'one'], [10, 'ten'], [0, 'every']].map(([v, l]) => `<button data-n="${v}" aria-pressed="${moveN === v}">${t(l)}</button>`).join('')}</div>` : '';
+    dialog(`<div class="gmtabs">${(creative() ? ['bag'] : tab === 'box' ? ['box'] : ['bag', 'craft', 'tasks']).map(k => `<button data-tab="${k}" aria-pressed="${k === tab}">${t(k === 'box' ? 'store' : k)}</button>`).join('')}<button class="gmx" data-a="resume" aria-label="${t('close')}">✕</button></div><div class="gmscroll ${cls}">${body}</div>${foot}`);
+    layer.querySelector('.gmbox').classList.add('wide'); const nc = layer.querySelector('.gmchips'); if (nc) { nc.scrollLeft = left0; const on = nc.querySelector('[aria-pressed=true]'); if (on) { const a = on.offsetLeft - nc.offsetLeft; if (a < nc.scrollLeft || a + on.offsetWidth > nc.scrollLeft + nc.clientWidth) nc.scrollLeft = a - 20; } } if (same) layer.querySelector('.gmscroll').scrollTop = top0; shown.tab = tab + chip;
+  }
+  function equip(id) { const k = G.GEAR[id].s; S.eq[k] = S.eq[k] === id ? 0 : id; dirty = true; tone(S.eq[k] ? 620 : 380, .08, 'triangle', .08); bag(); }
+  function move(id, out) { // сундук и рюкзак: id предмета, out — забрать
+    const c = S.box[boxKey] = S.box[boxKey] || {}, h = out ? c[id] || 0 : cnt(id), n = Math.min(h, moveN || h); if (!n) return;
+    if (out) { c[id] -= n; if (!c[id]) delete c[id]; cells(id, n); autoBar(id); } else { cells(id, -n); c[id] = (c[id] || 0) + n; } tone(520, .05, 'triangle', .06); bag('box');
   }
   function make(a) {
     const r = a === 'tool' ? ['t' + (S.tool + 1), 1, G.TOOLS[S.tool + 1]] : G.RECIPES[+a]; if (!Object.keys(r[2]).every(k => cnt(k) >= r[2][k])) return;
@@ -506,11 +561,11 @@ Ladya.register('gems', function (root, api) {
       b.addEventListener('pointerdown', e => { e.preventDefault(); if (state !== 'play') return; audio(); try { b.setPointerCapture(e.pointerId); } catch (x) { } pads.set(e.pointerId, { x: e.clientX, y: e.clientY }); b.classList.add('dn'); if (navigator.vibrate) navigator.vibrate(8); if (k === 'dig') digging = true; else if (k === 'put') { hold = true; use(); } else keys[k] = true; });
       b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off);
     });
-    $('gmpause').onclick = pause; $('gmbag').onclick = () => bag('bag'); $('gmquest').onclick = () => bag('tasks'); $('gmfly').onclick = toggleFly;
+    $('gmpause').onclick = pause; $('gmbag').onclick = () => { chip = 'all'; bag('bag'); }; $('gmquest').onclick = () => bag('tasks'); $('gmfly').onclick = toggleFly;
     $('gmbar').addEventListener('pointerdown', e => { const b = e.target.closest('[data-s]'); if (b) { e.preventDefault(); pickSlot(+b.dataset.s); } });
     $('gmdlg').addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
-      if (d.a === 'resume') resume(); else if (d.a === 'exit') leave(); else if (d.a === 'again') goHome(); else if (d.tab) bag(d.tab); else if (d.m) make(d.m); else if (d.s) { S.sel = +d.s; bag(); } else if (d.i) { S.bar[S.sel] = +d.i; dirty = true; tone(600, .05, 'triangle', .06); bag(); }
+      if (d.a === 'resume') resume(); else if (d.a === 'exit') leave(); else if (d.a === 'again') goHome(); else if (d.tab) bag(d.tab); else if (d.m) make(d.m); else if (d.chip) { chip = d.chip; bag(); } else if (d.take) move(+d.take, true); else if (d.give) move(+d.give, false); else if (d.n) { moveN = +d.n; bag('box'); } else if (d.eq) { if (d.find) { chip = 'gear'; bag(d.eq === 'tool' ? 'craft' : 'bag'); } else equip(S.eq[d.eq]); } else if (d.i && G.GEAR[d.i]) equip(+d.i); else if (d.s) { S.sel = +d.s; bag(); } else if (d.i) { S.bar[S.sel] = +d.i; dirty = true; tone(600, .05, 'triangle', .06); bag(); }
       else if (d.o) { opt[d.o] = +d.v; dist = opt.dist; api.store(OPT, opt); pause(); }
     });
     $('gmdlg').addEventListener('change', e => { const x = e.target; if (x.dataset.t) opt[x.dataset.t] = x.checked; if (x.dataset.r) opt[x.dataset.r] = +x.value; if (opt.peace) mobs = mobs.filter(m => !m.foe); api.store(OPT, opt); });
@@ -524,7 +579,7 @@ Ladya.register('gems', function (root, api) {
       if (state === 'off' || e.ctrlKey && e.code !== 'ControlLeft' && state !== 'play') return;
       if (state === 'pause') { if (e.code === 'Escape' || (e.code === 'KeyE' && layer.querySelector('.wide'))) { e.preventDefault(); resume(); } return; } if (state !== 'play') return;
       if (/^(Space|Arrow|Tab)/.test(e.code) || e.ctrlKey) e.preventDefault(); if (e.repeat) return; keys[e.code] = true;
-      if (e.code === 'KeyE' || e.code === 'Tab') bag('bag'); else if (e.code === 'Escape' || e.code === 'KeyP') pause(); else if (/^Digit[1-6]$/.test(e.code)) pickSlot(+e.code[5] - 1); else if (e.code === 'KeyF') toggleFly();
+      if (e.code === 'KeyE' || e.code === 'Tab') { chip = 'all'; bag('bag'); } else if (e.code === 'Escape' || e.code === 'KeyP') pause(); else if (/^Digit[1-6]$/.test(e.code)) pickSlot(+e.code[5] - 1); else if (e.code === 'KeyF') toggleFly();
     });
   }
   function toggleFly() { if (!creative() || state !== 'play') return; pl.fly = !pl.fly; pl.vy = pl.fly ? 3 : 0; say(t('fly') + (pl.fly ? ' ✓' : ' ✕')); }
@@ -532,6 +587,6 @@ Ladya.register('gems', function (root, api) {
   menu(); if (Ladya.i18n && Ladya.i18n.onChange) Ladya.i18n.onChange(() => { if (state === 'off') menu(); });
   const inst = { hide: leave, show() { if (state === 'off') menu(); } };
   // для автоматических проверок: ?gemtest в адресе
-  if (/[?&]gemtest\b/.test(location.search)) window.__gems = { get S() { return S; }, get W() { return W; }, get pl() { return pl; }, get mobs() { return mobs; }, set mobs(v) { mobs = v; }, get state() { return state; }, get target() { return target; }, get aim() { return aim; }, KIND, begin, step, draw, stream, hud, use, give, bag, pause, resume, make, save, freeze() { cancelAnimationFrame(raf); raf = 1; }, digging(v) { digging = v; }, keys: k => keys = k, stop() { state === 'play' && cancelAnimationFrame(raf); }, set time(v) { S.time = v; }, set dist(v) { dist = v; } };
+  if (/[?&]gemtest\b/.test(location.search)) window.__gems = { get S() { return S; }, get W() { return W; }, get pl() { return pl; }, get mobs() { return mobs; }, set mobs(v) { mobs = v; }, get state() { return state; }, get target() { return target; }, get aim() { return aim; }, KIND, begin, step, draw, stream, hud, use, give, bag, pause, resume, make, save, breakAt, move, equip, armor, freeze() { cancelAnimationFrame(raf); raf = 1; }, digging(v) { digging = v; }, keys: k => keys = k, stop() { state === 'play' && cancelAnimationFrame(raf); }, set time(v) { S.time = v; }, set dist(v) { dist = v; } };
   return inst;
 });
