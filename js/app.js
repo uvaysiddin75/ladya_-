@@ -1,5 +1,5 @@
 /* Ладья: каталог, вкладки и общий каркас для игр */
-// старые телефоны (WebView до версии 99) не знают roundRect
+// старые браузеры не знают roundRect
 if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
   const v = (Array.isArray(r) ? r : [r]).map(k => +k || 0), [a, b = a, c = a, d = b] = v;
   const m = Math.min(Math.abs(w), Math.abs(h)) / 2, q = k => Math.max(0, Math.min(k, m));
@@ -59,7 +59,7 @@ football:`<rect width="160" height="100" fill="#59b7f0"/><rect y="58" width="160
     ];
     const cats = ['Все', ...new Set(games.flatMap(g => g.c))];
     let cat = 'Все';
-    $('facts').innerHTML = [[games.length, window.LADYA_APP ? 'игр в приложении' : 'игр без установки'], [cats.length - 1, 'категорий'], ['0 ₽', 'бесплатно']].map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join('');
+    $('facts').innerHTML = [[games.length, 'игр без установки'], [cats.length - 1, 'категорий'], ['0 ₽', 'бесплатно']].map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join('');
 
     // вкладки
     const icon = id => `<svg viewBox="0 0 160 100" aria-hidden="true">${covers[id]}</svg>`;

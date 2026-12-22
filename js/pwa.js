@@ -1,6 +1,6 @@
 /* Установка как приложение и офлайн-кэш */
 (function () {
-  if ((window.claude && window.claude.use) || window.LADYA_APP) return;
+  if (window.claude && window.claude.use) return;
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => { });
   let ev = null; const b = document.getElementById('pwa'); if (!b) return;
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); ev = e; b.hidden = false; });

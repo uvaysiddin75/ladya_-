@@ -1,7 +1,7 @@
 /* Подарок дня, задания дня и магазин наград за монеты.
    Всё хранится на устройстве. Монеты нельзя купить: их дают только за игру. */
 Ladya.rewards = (function () {
-  const KEY = 'ladya-rewards', T = (r, u, e) => Ladya.t3(r, u, e), M = Ladya.me, A = window.LADYA_APP && window.LadyaAndroid;
+  const KEY = 'ladya-rewards', T = (r, u, e) => Ladya.t3(r, u, e), M = Ladya.me;
   const GIFT = [10, 15, 20, 25, 30, 40, 60];
   const FACES = { fox: ['🦊', 40], cat: ['🐱', 40], owl: ['🦉', 60], tiger: ['🐯', 60], robot: ['🤖', 80], dragon: ['🐲', 120], unicorn: ['🦄', 120], crown: ['👑', 200] };
   const BOARDS = {
@@ -27,7 +27,7 @@ Ladya.rewards = (function () {
           : q.k === 'sudoku' ? T('Решите судоку', 'Sudokuni yeching', 'Solve a sudoku')
             : T('Проведите минуту в Самоцветье', "Javohirlar yurtida bir daqiqa o'ynang", 'Spend a minute in Gemlands');
 
-  let s = Object.assign({ coins: 0, gifts: 0, last: '', days: 0, seen: '', own: {}, face: '', wins: 0, asked: 0 }, Ladya.load(KEY));
+  let s = Object.assign({ coins: 0, gifts: 0, last: '', days: 0, seen: '', own: {}, face: '', wins: 0 }, Ladya.load(KEY));
   const save = () => Ladya.store(KEY, s);
   const roll = () => { const d = day(); if (s.d !== d) { s.d = d; s.p = { two: 0, fin: 0, win: 0, daily: 0, sudoku: 0, gems: 0 }; s.done = [0, 0, 0]; s.t = {}; if (s.seen !== d) { s.seen = d; s.days++; } save(); return true; } return false; };
   roll();
@@ -48,7 +48,7 @@ Ladya.rewards = (function () {
     rec(game, mode, res);
     if (game === 'sudoku') add('sudoku');
     if (quests()[1].g === game) add('fin');
-    if (res === 'w') { s.wins++; add('win'); review(); }
+    if (res === 'w') { s.wins++; add('win'); }
   };
   const mark = Ladya.daily.mark;
   Ladya.daily.mark = (st, i) => { const r = mark(st, i); add('daily'); return r; };
@@ -59,13 +59,6 @@ Ladya.rewards = (function () {
     if (t === 30) add('two'); if (g === 'gems') { s.p.gems = t; if (t === 60) check(); }
     if (t % 30 === 0) save();
   }, 5000);
-
-  /* окно оценки Google Play: только в приложении, после победы, не раньше третьего дня и не чаще раза в 90 дней.
-     Показывать ли его, решает сам Google; мы не спрашиваем заранее и ничего не дарим за оценку */
-  const review = () => {
-    if (!A || !A.review || s.wins < 5 || s.days < 3 || Date.now() - s.asked < 90 * 864e5) return;
-    s.asked = Date.now(); save(); setTimeout(() => A.review(), 4000);
-  };
 
   /* магазин */
   const has = k => !!s.own[k];
@@ -105,21 +98,16 @@ Ladya.rewards = (function () {
   /* полоса «Сегодня» на главной */
   const box = document.getElementById('today');
   const gift = () => { roll(); if (s.last === day()) return; const n = GIFT[s.gifts % 7]; s.last = day(); s.gifts++; s.coins += n; save(); Ladya.sfx && Ladya.sfx.good(); Ladya.net.toast(T('Подарок дня: +', "Kun sovg'asi: +", 'Daily gift: +') + n + T(' монет', ' tanga', ' coins')); draw(); };
-  const remind = () => A && A.reminderOn && A.reminderOn();
   function draw() {
     if (!box) return;
     const got = s.last === day(), at = got ? (s.gifts - 1) % 7 : s.gifts % 7, q = quests();
     box.innerHTML = `<div class="tdg"><div class="tdh"><h2>${T('Подарок дня', "Kun sovg'asi", 'Daily gift')}</h2><button type="button" class="coins" data-t="shop">${coin}<b>${s.coins}</b><span>${T('Магазин', "Do'kon", 'Shop')}</span></button></div>
         <ol class="days">${GIFT.map((n, i) => `<li class="${i < at || (i === at && got) ? 'ok' : i === at ? 'now' : ''}">${i < at || (i === at && got) ? '✓' : '+' + n}</li>`).join('')}</ol>
         <button type="button" class="btn main" data-t="gift"${got ? ' disabled' : ''}>${got ? T('Завтра будет новый', 'Ertaga yangisi', 'Come back tomorrow') : T('Забрать', 'Olish', 'Collect') + ' +' + GIFT[at]}</button></div>
-      <div class="tdq"><h2>${T('Задания дня', 'Kun topshiriqlari', "Today's quests")}</h2><ul>${q.map((x, i) => { const have = Math.min(x.need, s.p[x.k] || 0); return `<li class="${s.done[i] ? 'ok' : ''}"><a href="#${x.k === 'fin' ? x.g : x.k === 'daily' || x.k === 'sudoku' || x.k === 'gems' ? x.k : 'catalog-list'}"><span>${s.done[i] ? '✓ ' : ''}${text(x)}</span><em>${s.done[i] ? '' : x.need > 1 && x.k !== 'gems' ? have + '/' + x.need + ' ' : ''}${coin}${x.pay}</em></a></li>`; }).join('')}</ul>
-        ${A && A.setReminder ? `<label class="tdr"><input type="checkbox" data-t="rem"${remind() ? ' checked' : ''}> ${T('Напоминать раз в день в 18:00', 'Har kuni 18:00 da eslatish', 'Remind me once a day at 18:00')}</label>` : ''}</div>`;
-    if (A && A.reminderText) A.reminderText(T('Ладья', 'Ladya', 'Ladya'), T('Вас ждут подарок дня и новая шахматная задача', "Sizni kun sovg'asi va yangi shaxmat masalasi kutmoqda", 'Your daily gift and a new chess problem are waiting'));
+      <div class="tdq"><h2>${T('Задания дня', 'Kun topshiriqlari', "Today's quests")}</h2><ul>${q.map((x, i) => { const have = Math.min(x.need, s.p[x.k] || 0); return `<li class="${s.done[i] ? 'ok' : ''}"><a href="#${x.k === 'fin' ? x.g : x.k === 'daily' || x.k === 'sudoku' || x.k === 'gems' ? x.k : 'catalog-list'}"><span>${s.done[i] ? '✓ ' : ''}${text(x)}</span><em>${s.done[i] ? '' : x.need > 1 && x.k !== 'gems' ? have + '/' + x.need + ' ' : ''}${coin}${x.pay}</em></a></li>`; }).join('')}</ul></div>`;
   }
   if (box) {
     box.addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; if (b.dataset.t === 'gift') gift(); else if (b.dataset.t === 'shop') shop(true); });
-    box.addEventListener('change', e => { if (e.target.dataset.t === 'rem') A.setReminder(e.target.checked); });
-    window.__ladyaReminder = draw;                    // оболочка вызывает, когда человек ответил на запрос уведомлений
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { roll(); draw(); } });
     if (Ladya.i18n) Ladya.i18n.onChange(draw);
     draw();
