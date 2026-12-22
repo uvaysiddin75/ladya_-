@@ -1,6 +1,6 @@
 /* Викторина про футбол: 10 случайных вопросов, 20 секунд на каждый.
    Вопрос: [русский, узбекский, английский, [верный ответ, ещё три]]. Ответ: одна строка на всех языках, 'ru|латиница' или 'ru|uz|en'.
-   В вопросах указан год, чтобы ответы не устаревали. */
+   Продолжение списка — в quiz-more.js. В вопросах указан год, чтобы ответы не устаревали. */
 Ladya.quizData = [
   ['Кто стал чемпионом мира 2026 года?', '2026-yilda kim jahon chempioni bo\'ldi?', 'Who won the 2026 World Cup?', ['Испания|Ispaniya|Spain', 'Аргентина|Argentina', 'Франция|Fransiya|France', 'Бразилия|Braziliya|Brazil']],
   ['Кто стал лучшим бомбардиром чемпионата мира 2026?', '2026-yilgi jahon chempionatining eng yaxshi to\'purari kim?', 'Who was the top scorer of the 2026 World Cup?', ['Килиан Мбаппе|Kylian Mbappe', 'Лионель Месси|Lionel Messi', 'Гарри Кейн|Harry Kane', 'Эрлинг Холанд|Erling Haaland']],
@@ -70,7 +70,7 @@ Ladya.register('quiz', function (root, api) {
   const Q = Ladya.quizData, S = Ladya.sfx, T = Ladya.t3, N = 10, SEC = 20, BEST = 'ladya-quiz-best', LAST = 'ladya-quiz-last';
   root.innerHTML = `<div class="qzw" id="qz"></div>
   <div class="panel"><div class="status" id="qs" role="status"></div><div class="score"><div><b id="qa">0</b><span>Верных</span></div><div><b id="qb">0</b><span>Рекорд</span></div></div>
-  <button class="btn" id="qn">Новая викторина</button><p class="note">Десять случайных вопросов об игроках, клубах и чемпионатах. На каждый вопрос 20 секунд.</p></div>`;
+  <button class="btn" id="qn">Новая викторина</button><p class="note">Десять случайных вопросов об игроках, клубах и чемпионатах. На каждый вопрос 20 секунд. Вопросы не повторяются, пока вы не ответите на все.</p></div>`;
   const $ = id => root.querySelector('#' + id), esc = s => Ladya.net.esc(s);
   const ans = a => { const p = a.split('|'); return p.length === 1 ? a : p.length === 2 ? T(p[0], p[1], p[1]) : T(p[0], p[1], p[2]); };
   const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -95,11 +95,17 @@ Ladya.register('quiz', function (root, api) {
     if (i >= N) { const rec = good > best(); if (rec) api.store(BEST, good); draw(); const g0 = good; Ladya.result.show({ kind: g0 >= 7 ? 'win' : 'info', title: rec ? 'Новый рекорд!' : g0 >= 9 ? 'Вы эксперт!' : g0 >= 7 ? 'Отличный результат!' : g0 >= 4 ? 'Неплохо!' : 'Есть куда расти', sub: '', stats: [['Верных', g0 + '/' + N], ['Рекорд', best()]], extra: el => Ladya.share.buttons(el, 'quiz', text), buttons: [{ label: 'Ещё раз', primary: true, fn: start }] }); return; }
     draw();
   };
+  // вопрос не повторяется, пока игрок не увидит все; в одной игре не больше двух вопросов на одну тему
+  const choose = () => {
+    let seen = (api.load(LAST) || []).filter(k => k < Q.length), out = [];
+    const take = cap => { const cnt = {}; out.forEach(k => { const t = Q[k][4]; if (t) cnt[t] = (cnt[t] || 0) + 1; }); for (const k of shuffle(Q.map((_, j) => j))) { if (out.length >= N) break; if (seen.includes(k) || out.includes(k)) continue; const t = Q[k][4]; if (t && (cnt[t] || 0) >= cap) continue; if (t) cnt[t] = (cnt[t] || 0) + 1; out.push(k); } };
+    take(2); take(N);
+    if (out.length < N) { seen = seen.slice(-3 * N); take(2); take(N); }              // все вопросы пройдены: начинаем новый круг
+    api.store(LAST, seen.concat(out)); return shuffle(out);
+  };
   const start = () => {
-    // вопросы прошлых двух игр не повторяем
-    const old = api.load(LAST) || [], idx = shuffle(Q.map((_, k) => k)), pickd = idx.filter(k => !old.includes(k)).slice(0, N);
-    api.store(LAST, old.concat(pickd).slice(-2 * N));
-    set = pickd.map(k => ({ q: Q[k], o: shuffle(Q[k][3]) })); i = 0; good = 0; log = []; picked = null; left = SEC; draw();
+    const pickd = choose();
+    set = pickd.map(k => ({ q: Q[k], o: shuffle([Q[k][3][0]].concat(shuffle(Q[k][3].slice(1)).slice(0, 3))) })); i = 0; good = 0; log = []; picked = null; left = SEC; draw();
   };
   root.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.go) start(); else if (b.dataset.next) next(); else if (b.dataset.k !== undefined) pick(+b.dataset.k); });
   $('qn').onclick = start;
