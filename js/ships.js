@@ -70,16 +70,18 @@ if (typeof Ladya !== 'undefined') Ladya.register('ships', function (root, api) {
   const X = ShipsCore;
   let G, hover = -1;
   root.innerHTML = `
-  <div class="seas">
-    <div><h3>Ваш флот</h3><div class="sea" id="bp"></div><p class="fleet" id="fp"></p></div>
-    <div><h3>Флот компьютера</h3><div class="sea enemy" id="be"></div><p class="fleet" id="fe"></p></div>
+  <div class="sstat" id="bs2" role="status"></div>
+  <div class="seas" id="seas">
+    <div class="mine"><h3>Ваш флот</h3><div class="sea" id="bp"></div><p class="fleet" id="fp"></p></div>
+    <div class="foe"><h3>Флот компьютера</h3><div class="sea enemy" id="be"></div><p class="fleet" id="fe"></p></div>
   </div>
   <div class="panel">
     <div class="status" id="bs"></div>
     <div id="bsetup">
       <p class="note" id="bnext"></p>
       <div class="row"><button class="btn ghost" id="brot">Повернуть</button><button class="btn ghost" id="brand">Случайно</button></div>
-      <div class="row" style="margin-top:10px"><button class="btn ghost" id="bclr">Очистить</button><button class="btn" id="bgo">В бой!</button></div>
+      <div class="row" style="margin-top:10px"><button class="btn ghost" id="bundo">Отменить</button><button class="btn ghost" id="bclr">Очистить</button></div>
+      <div class="row" style="margin-top:10px"><button class="btn" id="bgo">В бой!</button></div>
     </div>
     <label>Соперник<select id="blvl"><option value="0">Простой</option><option value="1" selected>Умный</option></select></label>
     <button class="btn ghost" id="bnew">Новая игра</button>
@@ -116,23 +118,30 @@ if (typeof Ladya !== 'undefined') Ladya.register('ships', function (root, api) {
     $('bnext').textContent = nextLen ? `Поставьте корабль на ${nextLen} ${nextLen === 1 ? 'клетку' : 'клетки'} (${G.vert ? 'вертикально' : 'горизонтально'}). Нажмите на поле или выберите «Случайно».` : 'Флот готов. Начинайте бой.';
     $('fp').textContent = setup ? '' : fleetText(G.mine);
     $('fe').textContent = setup ? '' : fleetText(G.foe);
+    $('seas').dataset.ph = G.phase; $('bundo').disabled = !G.mine.length; $('bclr').disabled = !G.mine.length;
     $('bs').textContent = setup ? 'Расставьте корабли' : G.msg || (G.turn === 'me' ? 'Ваш выстрел' : 'Стреляет компьютер…');
+    $('bs2').textContent = setup ? (nextLen ? `Поставьте корабль на ${nextLen} ${nextLen === 1 ? 'клетку' : 'клетки'} (${G.vert ? 'вертикально' : 'горизонтально'})` : 'Флот готов. Нажмите «В бой!»') : $('bs').textContent;
   };
 
-  $('bp').addEventListener('pointerover', e => { const b = e.target.closest('.c'); if (!b || G.phase !== 'setup') return; hover = +b.dataset.i; draw(); });
-  $('bp').addEventListener('pointerleave', () => { hover = -1; if (G.phase === 'setup') draw(); });
+  const preview = () => {
+    const nl = X.FLEET[G.mine.length], pv = G.phase === 'setup' && hover >= 0 && nl ? X.cellsOf(hover, nl, G.vert) : null, ok = pv && X.fits(G.mine, pv);
+    $('bp').querySelectorAll('.c').forEach((b, i) => { b.classList.toggle('pre', !!(pv && ok && pv.includes(i))); b.classList.toggle('bad', !!(pv && !ok && pv.includes(i))); });
+  };
+  $('bp').addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const b = e.target.closest('.c'); if (!b || G.phase !== 'setup') return; hover = +b.dataset.i; preview(); });
+  $('bp').addEventListener('pointerleave', e => { if (e.pointerType !== 'mouse') return; hover = -1; preview(); });
   $('bp').addEventListener('click', e => {
     const b = e.target.closest('.c'); if (!b || G.phase !== 'setup') return;
     const i = +b.dataset.i, len = X.FLEET[G.mine.length];
     if (!len) return;
     const cells = X.cellsOf(i, len, G.vert);
     if (X.fits(G.mine, cells)) G.mine.push({ cells, hits: [] });
-    hover = i; draw();
+    hover = -1; draw();
   });
+  $('bundo').onclick = () => { G.mine.pop(); hover = -1; draw(); };
   $('brot').onclick = () => { G.vert = !G.vert; draw(); };
   $('brand').onclick = () => { G.mine = X.random(); draw(); };
   $('bclr').onclick = () => { G.mine = []; draw(); };
-  $('bgo').onclick = () => { if (G.mine.length < X.FLEET.length) return; G.phase = 'battle'; G.turn = 'me'; hover = -1; draw(); };
+  $('bgo').onclick = () => { if (G.mine.length < X.FLEET.length) return; G.phase = 'battle'; G.turn = 'me'; hover = -1; draw(); const f = $('bs2'); if (f && f.scrollIntoView) f.scrollIntoView({ block: 'start', behavior: 'smooth' }); };
   $('bnew').onclick = fresh;
 
   const finish = win => setTimeout(() => {

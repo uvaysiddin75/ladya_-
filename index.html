@@ -184,6 +184,9 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 #st-ships{grid-template-columns:minmax(0,1fr) minmax(250px,330px)}
 @media(max-width:860px){#st-ships{grid-template-columns:minmax(0,1fr)}}
 .seas>div{width:min(92vw,350px)}
+.sstat{scroll-margin-top:230px;width:100%;text-align:center;font:700 16px Unbounded,sans-serif;margin:0 0 10px;min-height:1.4em}
+.seas[data-ph=battle] .foe,.seas[data-ph=over] .foe{order:-1}.seas[data-ph=battle] .mine,.seas[data-ph=over] .mine{width:min(92vw,230px)}.seas[data-ph=battle] .mine h3{font-size:14px}
+.sea .c{min-height:0;touch-action:manipulation}
 .seas h3{font-size:17px;margin-bottom:8px}
 .sea{display:grid;grid-template-columns:repeat(10,1fr);gap:2px;background:#2f86c8;padding:4px;border-radius:12px;aspect-ratio:1}
 .sea .c{border:0;padding:0;border-radius:4px;background:#8fd0f5;position:relative}
