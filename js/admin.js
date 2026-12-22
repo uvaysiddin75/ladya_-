@@ -26,6 +26,15 @@ Ladya.adminPanel = function (box) {
       await load();
     } catch (err) { msg = 'Не получилось: ' + ((err && (err.code || err.message)) || 'ошибка'); draw(); }
   }
+  function stats() {
+    const now = Date.now(), D = 864e5, act = r => Math.max(r.p.last || 0, r.v.lastLogin || 0), cnt = f => rows.filter(f).length;
+    const games = rows.reduce((a, r) => { const w = wins(r.p); return a + w.w + w.l + w.d; }, 0);
+    const days = []; for (let i = 13; i >= 0; i--) { const t0 = new Date(); t0.setHours(0, 0, 0, 0); const a = t0.getTime() - i * D; days.push({ a, n: cnt(r => r.p.created >= a && r.p.created < a + D) }); }
+    const mx = Math.max(1, ...days.map(d => d.n));
+    const tile = (n, t) => `<div><b>${n}</b><span>${t}</span></div>`;
+    return `<div class="ptiles adstat">${tile(rows.length, 'Всего игроков')}${tile(cnt(r => now - act(r) < 5 * 6e4), 'Сейчас в сети')}${tile(cnt(r => now - act(r) < D), 'Были за сутки')}${tile(cnt(r => now - act(r) < 7 * D), 'Были за неделю')}${tile(cnt(r => now - (r.p.created || 0) < D), 'Новых за сутки')}${tile(cnt(r => now - (r.p.created || 0) < 7 * D), 'Новых за неделю')}${tile(games, 'Сыграно партий')}</div>
+      <p class="note">Регистрации за 14 дней:</p><div class="adbars" aria-hidden="true">${days.map(d => `<i title="${new Date(d.a).toLocaleDateString()}: ${d.n}" style="height:${4 + Math.round(d.n * 46 / mx)}px"></i>`).join('')}</div>`;
+  }
   function draw() {
     if (!F.isAdmin()) { box.innerHTML = ''; return; }
     const ql = q.trim().toLowerCase();
@@ -34,6 +43,7 @@ Ladya.adminPanel = function (box) {
       <p class="note">Здесь вы видите всех, кто зарегистрировался, и можете блокировать игроков. Пароли никому не видны. Удалить вход игрока полностью можно в консоли Firebase (Authentication → Users).</p>
       <div class="btns"><button class="btn ghost2" data-ad="load">Обновить список</button><input id="ad-q" type="search" placeholder="Поиск по нику или почте" value="${e(q)}" aria-label="Поиск по нику или почте" style="flex:1;min-width:180px;padding:10px 12px;border-radius:12px;border:2px solid #e8dccb;background:#fff;color:#1a1238"></div>
       ${msg ? `<p class="msg" role="status">${e(msg)}</p>` : ''}
+      ${loaded ? stats() : ''}
       ${busy ? '<p class="note">Загружаю…</p>' : loaded ? `<p class="note">Игроков: ${rows.length}${ql ? ', найдено: ' + list.length : ''}</p>` : '<p class="note">Нажмите «Обновить список».</p>'}
       <div class="adlist">${list.map(r => { const s = wins(r.p); return `<div class="adrow${r.p.banned ? ' ban' : ''}">
         <span class="ava sm" style="background:${e(r.p.color || '#888')}">${e((r.p.nick || '?').slice(0, 1).toUpperCase())}</span>
