@@ -52,7 +52,7 @@ public class Reminder extends BroadcastReceiver {
     }
 
     private static void schedule(Context c) {
-        c.getSystemService(AlarmManager.class).set(AlarmManager.RTC, next(System.currentTimeMillis()), intent(c));
+        c.getSystemService(AlarmManager.class).setWindow(AlarmManager.RTC, next(System.currentTimeMillis()), 30 * 60 * 1000L, intent(c));
     }
 
     static long next(long now) {
@@ -77,6 +77,8 @@ public class Reminder extends BroadcastReceiver {
         if (!isOn(c)) return;
         schedule(c);
         if (Intent.ACTION_BOOT_COMPLETED.equals(i.getAction())) return;
+        int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
+        if (hour < 10 || hour > 21) return;               // телефон спал и проснулся ночью: не будим
         SharedPreferences p = prefs(c);
         int ignored = p.getInt("ignored", 0);
         if (today(p.getLong("opened", 0)) || ignored >= MAX_IGNORED) return;

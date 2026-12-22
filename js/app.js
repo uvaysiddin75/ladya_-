@@ -1,4 +1,10 @@
 /* Ладья: каталог, вкладки и общий каркас для игр */
+// старые телефоны (WebView до версии 99) не знают roundRect
+if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+  const v = (Array.isArray(r) ? r : [r]).map(k => +k || 0), [a, b = a, c = a, d = b] = v;
+  const m = Math.min(Math.abs(w), Math.abs(h)) / 2, q = k => Math.max(0, Math.min(k, m));
+  this.moveTo(x + q(a), y); this.arcTo(x + w, y, x + w, y + h, q(b)); this.arcTo(x + w, y + h, x, y + h, q(c)); this.arcTo(x, y + h, x, y, q(d)); this.arcTo(x, y, x + w, y, q(a)); this.closePath();
+};
 var Ladya = (function () {
   const C = { plum: '#1a1238', coral: '#ff5a36', lemon: '#ffd84a', cream: '#ffe9c9', teal: '#2bb8a4', sky: '#59b7f0', pink: '#ff8fb1' };
   const factories = {};
