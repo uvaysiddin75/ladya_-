@@ -193,14 +193,14 @@ Ladya.net = (function () {
       if (!n) return;
       if (err0) keepNote = err0; const err = err0 || keepNote;
       const ids = [...new Set(list.flatMap(m => [m.a, m.b]))];
-      const nm = await names(ids);
+      const nm = await names(ids); if (!n) return;
       for (const m of list) { if (m.an) nm[m.a] = String(m.an).slice(0, 20); if (m.bn && m.b) nm[m.b] = String(m.bn).slice(0, 20); }
       const mine = list.filter(m => (m.a === n.me || m.b === n.me) && m.status !== 'over');
       const waits = mine.filter(m => !m.b && m.a === n.me && m.status === 'open').sort((a, b) => (b.updated || 0) - (a.updated || 0));
       const wait = waits[0];
       waits.slice(1).forEach(m => { n.db.doc('matches/' + m.id).update({ status: 'cancel', updated: Date.now() }).catch(() => { }); });   // старые пустые партии убираем сами
       const playing = mine.filter(m => m.b);
-      const open = list.filter(m => m.status === 'open' && m.a !== n.me && !m.b);
+      const open = list.filter(m => m.status === 'open' && m.a !== n.me && !m.b && !Ladya.safety.isBlocked(m.a));
       const done = list.filter(m => (m.a === n.me || m.b === n.me) && m.status === 'over').sort((a, b) => (b.updated || 0) - (a.updated || 0)).slice(0, 2);
       const tcl = m => m.tc && +m.tc.base ? ` <small class="tcl">${Math.round(+m.tc.base / 6000) / 10}+${Math.round(+m.tc.inc / 1000)}</small>` : '';
       const vs = m => m.a === n.me ? esc(nm[m.b] || 'соперник') : esc(nm[m.a] || 'соперник');
@@ -222,20 +222,23 @@ Ladya.net = (function () {
       if (opp !== oppId) { oppId = opp; oppData = null; try { oppData = await Ladya.profile.get(opp); } catch (e) { } }
       if (oppId === opp && oppData) { oppBox.hidden = false; oppBox.innerHTML = Ladya.profile.mini(oppData, opp); }
     };
-    let lastM = null;
+    let lastM = null, lastN = null;
+    Ladya.safety.onChange(() => { if (!n) return; draw(); if (lastM && !chatBox.hidden) drawChat(lastM, lastN); });
     const drawChat = (m, nm) => {
-      lastM = m; const part = n && (m.a === n.me || m.b === n.me);
+      lastM = m; lastN = nm; const part = n && (m.a === n.me || m.b === n.me);
       if (!part || !m.b) { chatBox.hidden = true; return; }
-      const act = m.status === 'active', chat = (m.chat || []).slice(-40), keep = chatBox.querySelector('input') ? chatBox.querySelector('input').value : '';
+      const opp = m.a === n.me ? m.b : m.a, muted = Ladya.safety.isBlocked(opp);
+      const act = m.status === 'active', chat = (m.chat || []).filter(x => x.u === n.me || !muted).slice(-40), keep = chatBox.querySelector('input') ? chatBox.querySelector('input').value : '';
       const oppDraw = m.draw && m.draw !== n.me, myDraw = m.draw === n.me;
       chatBox.hidden = false;
       chatBox.innerHTML = `<b class="lh">Чат партии</b>
         ${act ? (oppDraw ? '<div class="drawoffer">Соперник предлагает ничью <button class="mini-btn" data-c="accept">Принять</button><button class="mini-btn ghost" data-c="decline">Отказать</button></div>' : myDraw ? '<p class="note">Вы предложили ничью. Ждём ответа.</p>' : '<button class="mini-btn" data-c="offer">Предложить ничью</button>') : ''}
         <div class="msgs" role="log">${chat.length ? chat.map(x => `<p${x.u === n.me ? ' class="mine"' : ''}><b>${x.u === n.me ? 'Вы' : esc((nm && nm[x.u]) || 'Соперник')}:</b> ${esc(x.x)}</p>`).join('') : '<p class="note">Сообщений пока нет.</p>'}</div>
-        <form class="cform"><input maxlength="200" placeholder="Написать сопернику" aria-label="Сообщение" autocomplete="off" value="${esc(keep)}"><button class="mini-btn" type="submit">Отправить</button><span class="qk"><button type="button" class="mini-btn ghost" data-q="Хорошая игра!">Хорошая игра!</button><button type="button" class="mini-btn ghost" data-q="Удачи!">Удачи!</button></span></form>`;
+        ${muted ? '<p class="note">Вы заблокировали этого игрока: его сообщения скрыты.</p>' : ''}${Ladya.safety.bar(opp, (nm && nm[opp]) || '')}
+        <form class="cform"${muted ? ' hidden' : ''}><input maxlength="200" placeholder="Написать сопернику" aria-label="Сообщение" autocomplete="off" value="${esc(keep)}"><button class="mini-btn" type="submit">Отправить</button><span class="qk"><button type="button" class="mini-btn ghost" data-q="Хорошая игра!">Хорошая игра!</button><button type="button" class="mini-btn ghost" data-q="Удачи!">Удачи!</button></span></form>`;
       const ms = chatBox.querySelector('.msgs'); if (ms) ms.scrollTop = ms.scrollHeight;
     };
-    const say = x => { x = String(x || '').trim().slice(0, 200); if (!x || !lastM || !n) return; const c = (lastM.chat || []).concat({ u: n.me, x, t: Date.now() }).slice(-60); lastM = Object.assign({}, lastM, { chat: c }); api.push({ chat: c }); };
+    const say = async x => { x = String(x || '').trim().slice(0, 200); if (!x || !lastM || !n || !await Ladya.safety.terms() || !lastM) return; const c = (lastM.chat || []).concat({ u: n.me, x, t: Date.now() }).slice(-60); lastM = Object.assign({}, lastM, { chat: c }); api.push({ chat: c }); };
     chatBox.addEventListener('submit', e => { e.preventDefault(); const i = chatBox.querySelector('input'); say(i.value); i.value = ''; });
     chatBox.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b || !lastM || !n) return;
@@ -251,8 +254,9 @@ Ladya.net = (function () {
       unsubMatch = n.db.doc('matches/' + id).onSnapshot(async s => {
         if (!s.exists) return;
         const m = Object.assign({ id }, s.data());
-        const nm = await names([m.a, m.b]);
+        const nm = await names([m.a, m.b]); if (!n) return;
         if (m.an) nm[m.a] = String(m.an).slice(0, 20); if (m.bn && m.b) nm[m.b] = String(m.bn).slice(0, 20);
+        Ladya.safety.setCtx(u => (lastM && (lastM.a === u || lastM.b === u)) ? { match: lastM.id || '', chat: (lastM.chat || []).filter(c => c.u === u).slice(-10).map(c => c.x).join('\n') } : null);
         drawChat(m, nm); drawOpp(m);
         hooks.onMatch(m, { me: n.me, names: nm });
       }, () => { });

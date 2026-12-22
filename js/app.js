@@ -53,7 +53,7 @@ football:`<rect width="160" height="100" fill="#59b7f0"/><rect y="58" width="160
     ];
     const cats = ['Все', ...new Set(games.flatMap(g => g.c))];
     let cat = 'Все';
-    $('facts').innerHTML = [[games.length, 'игр без установки'], [cats.length - 1, 'категорий'], ['0 ₽', 'бесплатно']].map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join('');
+    $('facts').innerHTML = [[games.length, window.LADYA_APP ? 'игр в приложении' : 'игр без установки'], [cats.length - 1, 'категорий'], ['0 ₽', 'бесплатно']].map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join('');
 
     // вкладки
     const icon = id => `<svg viewBox="0 0 160 100" aria-hidden="true">${covers[id]}</svg>`;

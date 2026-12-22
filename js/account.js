@@ -106,7 +106,7 @@ Ladya.accountPage = function (el) {
     if (p && !editing) {
       if (F && F.profile() && F.profile().banned) h += '<p class="msg" role="alert">Аккаунт заблокирован администратором. Игра онлайн недоступна.</p>';
       h += `<div class="cover"><span class="ava" style="background:${e(p.color)}">${e(p.nick.slice(0, 1).toUpperCase())}</span><div><h2>${e(p.nick)}</h2><p>${e(p.email || '')}</p><span class="tag">${F && F.isAdmin && F.isAdmin() ? 'Администратор' : 'Игрок Ладьи'}</span>${rt()}</div></div>
-        <div class="btns"><button class="btn ghost2" data-a="edit">Изменить профиль</button><button class="btn ghost2" data-a="logout">Выйти</button></div>${Ladya.profile && F.profile() ? '<h3>Мой профиль</h3>' + Ladya.profile.card(F.profile(), '') : ''}<h3>Моя статистика</h3>${stats()}`;
+        <div class="btns"><button class="btn ghost2" data-a="edit">Изменить профиль</button><button class="btn ghost2" data-a="logout">Выйти</button><button class="btn ghost2 danger" data-a="wipe">Удалить аккаунт</button></div>${Ladya.profile && F.profile() ? '<h3>Мой профиль</h3>' + Ladya.profile.card(F.profile(), '') : ''}<h3>Моя статистика</h3>${stats()}<div data-sf-list translate="no">${Ladya.safety.list()}</div>`;
     } else if (p && editing) {
       h += `<h2>Профиль</h2><form class="accform" id="fedit"><label>Ник<input id="enick" maxlength="20" value="${e(p.nick)}" autocomplete="nickname"></label><label>Цвет аватара${swatches(pickColor)}</label>
         <div class="btns"><button class="btn main" type="submit">Сохранить</button><button class="btn ghost2" type="button" data-a="cancel">Отмена</button></div></form>`;
@@ -117,6 +117,7 @@ Ladya.accountPage = function (el) {
           <button class="btn main" type="submit">Войти</button><button class="btn ghost2" type="button" data-a="forgot">Забыли пароль?</button></form>`
         : `<form class="accform" id="freg"><label>Ник<input id="rnick" maxlength="20" placeholder="Например, Гроссмейстер" autocomplete="nickname" required></label><label>Цвет аватара${swatches(pickColor)}</label>
           <label>Почта<input id="rmail" type="email" autocomplete="email" required></label><label>Пароль (не меньше 6 символов)<input id="rpass" type="password" autocomplete="new-password" minlength="6" required></label>
+          <label class="agree"><input type="checkbox" id="ragree" required><span translate="no">${Ladya.t3('Мне 13 лет или больше, либо мне разрешили родители. Я принимаю <a href="rules.html">правила общения</a> и <a href="privacy.html">политику конфиденциальности</a>.', 'Yoshim 13 da yoki undan katta, yoki ota-onam ruxsat bergan. <a href="rules.html">Muloqot qoidalari</a> va <a href="privacy.html">maxfiylik siyosatini</a> qabul qilaman.', 'I am 13 or older, or my parents allow it. I accept the <a href="rules.html">chat rules</a> and the <a href="privacy.html">privacy policy</a>.')}</span></label>
           <button class="btn main" type="submit">Создать аккаунт</button></form>`}
         <h3>Статистика гостя</h3>${stats()}`;
     }
@@ -178,6 +179,7 @@ Ladya.accountPage = function (el) {
       if (a === 'tab') { tab = b.dataset.t; }
       else if (a === 'forgot') { const m = $('lmail') && $('lmail').value; if (!m) { msg = 'Впишите почту, и мы пришлём письмо для смены пароля.'; } else { await F.reset(m); msg = 'Письмо для смены пароля отправлено на ' + m + '.'; } }
       else       if (a === 'logout') { M.logout(); tab = 'login'; }
+      else if (a === 'wipe') { if (await Ladya.safety.removeAccount()) { editing = false; tab = 'login'; msg = 'Аккаунт и данные на сервере удалены.'; } }
       else if (a === 'edit') { editing = true; pickColor = M.me().color; }
       else if (a === 'cancel') editing = false;
       else if (a === 'delete') { if (b.dataset.sure) { M.remove(); editing = false; msg = 'Аккаунт удалён.'; } else { b.dataset.sure = 1; b.textContent = 'Точно удалить?'; return; } }
@@ -189,7 +191,7 @@ Ladya.accountPage = function (el) {
     ev.preventDefault(); msg = '';
     try {
       if (ev.target.id === 'flogin') { await F.login($('lmail').value, $('lpass').value); msg = 'Вы вошли.'; }
-      else if (ev.target.id === 'freg') { await F.register($('rmail').value, $('rpass').value, $('rnick').value, pickColor, M.prefs()); msg = 'Аккаунт создан!'; }
+      else if (ev.target.id === 'freg') { await F.register($('rmail').value, $('rpass').value, $('rnick').value, pickColor, M.prefs()); if (F.user()) Ladya.safety.accept(F.user().uid); msg = 'Аккаунт создан!'; }
       else if (ev.target.id === 'fnew') { const p = await M.create($('nnick').value, pickColor, $('npin').value); msg = `Готово! Добро пожаловать, ${p.nick}.`; }
       else if (ev.target.id === 'fedit') { const pin = $('epin') ? $('epin').value : ''; await M.update(Object.assign({ nick: $('enick').value, color: pickColor }, pin !== '' ? { pin } : {})); editing = false; msg = 'Профиль сохранён.'; }
     } catch (err) { msg = String(err); }

@@ -92,10 +92,26 @@ Ladya.fb = (function () {
   const login = async (email, pass) => { await ready; if (!auth) throw 'Сервер недоступен.'; try { await auth.signInWithEmailAndPassword(email.trim(), pass); } catch (e) { throw nice(e); } };
   const reset = async email => { await ready; try { await auth.sendPasswordResetEmail(email.trim()); } catch (e) { throw nice(e); } };
   const logout = async () => { await ready; if (auth) await auth.signOut(); };
+  // полное удаление аккаунта: партии, профиль, почта, затем сам вход
+  const deleteAccount = async pass => {
+    await ready; const u = auth && auth.currentUser; if (!u) throw 'Сначала войдите в аккаунт.';
+    try { await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email, pass)); } catch (e) { throw nice(e); }
+    const id = u.uid, ms = fs.collection('matches');
+    try {
+      const [mine, joined] = await Promise.all([ms.where('a', '==', id).get(), ms.where('b', '==', id).get()]);
+      await Promise.all(mine.docs.map(d => d.ref.delete()));
+      // чужую партию удалить нельзя: убираем из неё свой ник и свои сообщения
+      await Promise.all(joined.docs.map(d => { const m = d.data(), end = m.status === 'active' ? { status: 'cancel' } : {}; return d.ref.update(Object.assign({ bn: null, chat: (m.chat || []).filter(x => x.u !== id) }, end)); }));
+      const pr = fs.doc('private/' + id);
+      await pr.delete().catch(() => pr.set({ email: '', lastLogin: 0 }));     // пока на сервере старые правила, стираем почту из записи
+      if (!(profile && profile.banned)) await fs.doc('players/' + id).delete();   // профиль нарушителя остаётся заблокированным
+      await u.delete();
+    } catch (e) { throw nice(e); }
+  };
   const patch = async p => { if (!user) return; try { await fs.doc('players/' + user.uid).update(Object.assign({ updated: Date.now() }, p)); } catch (e) { throw nice(e); } };
 
   return {
-    ready, session, register, login, reset, logout, patch,
+    ready, session, register, login, reset, logout, patch, deleteAccount,
     user: () => user, profile: () => profile, isAdmin: () => adm, store: () => fs,
     on: f => subs.push(f)
   };

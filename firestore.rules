@@ -31,7 +31,22 @@ service cloud.firestore {
       allow read: if (request.auth != null && request.auth.uid == uid) || isAdmin();
       allow create, update: if request.auth != null && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['email', 'lastLogin']);
-      allow delete: if isAdmin();
+      allow delete: if (request.auth != null && request.auth.uid == uid) || isAdmin();
+    }
+    // жалобы на игроков: отправляет вошедший игрок от своего имени, читает и удаляет администратор
+    match /reports/{id} {
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['from', 'who', 'nick', 'why', 'note', 'match', 'chat', 't'])
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.who is string && request.resource.data.who.size() <= 128
+        && request.resource.data.nick is string && request.resource.data.nick.size() <= 20
+        && request.resource.data.why in ['abuse', 'adult', 'hate', 'private', 'nick', 'other']
+        && request.resource.data.note is string && request.resource.data.note.size() <= 300
+        && request.resource.data.match is string && request.resource.data.match.size() <= 60
+        && request.resource.data.chat is string && request.resource.data.chat.size() <= 2000
+        && request.resource.data.t is number;
+      allow read, delete: if isAdmin();
+      allow update: if false;
     }
     // партии онлайн: создаёт игрок (не заблокированный), ходят только два участника
     // анонимный счётчик посетителей: гость может только создать запись «день_код», читает и чистит администратор

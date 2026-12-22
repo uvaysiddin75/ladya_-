@@ -3,7 +3,8 @@
 Ladya.adminPanel = function (box) {
   const F = Ladya.fb; if (!F || !box) return;
   const e = Ladya.net.esc, fmt = t => t ? new Date(t).toLocaleString() : '—';
-  let vis = null, rows = [], q = '', msg = '', loaded = false, busy = false;
+  const WHY = { abuse: 'Оскорбления или угрозы', adult: 'Непристойное', hate: 'Вражда', private: 'Просит личные данные', nick: 'Плохой ник', other: 'Другое' };
+  let vis = null, reps = [], rows = [], q = '', msg = '', loaded = false, busy = false;
   const st = () => F.store();
   const wins = p => { let w = 0, l = 0, d = 0; Object.values(p.stats || {}).forEach(s => { w += s.w || 0; l += s.l || 0; d += s.d || 0; }); return { w, l, d }; };
 
@@ -14,11 +15,13 @@ Ladya.adminPanel = function (box) {
       const priv = {}; if (pr) pr.forEach(d => { priv[d.id] = d.data(); });
       rows = ps.docs.map(d => ({ id: d.id, p: d.data(), v: priv[d.id] || {} }));
       try { const vs = await st().collection('visits').limit(5000).get(); vis = {}; vs.forEach(d => { const k = d.data().d; vis[k] = (vis[k] || 0) + 1; }); } catch (e) { vis = null; }
+      try { const rs = await st().collection('reports').orderBy('t', 'desc').limit(100).get(); reps = rs.docs.map(d => Object.assign({ id: d.id }, d.data())); } catch (e) { reps = null; }
       loaded = true;
     } catch (err) { msg = 'Ошибка: ' + ((err && (err.code || err.message)) || 'неизвестная'); }
     busy = false; draw();
   }
   async function act(a, id) {
+    if (a === 'rdel') { try { await st().doc('reports/' + id).delete(); reps = reps.filter(r => r.id !== id); } catch (err) { msg = 'Не получилось: ' + ((err && err.code) || 'ошибка'); } draw(); return; }
     const r = rows.find(x => x.id === id); if (!r) return;
     try {
       if (a === 'ban') await st().doc('players/' + id).update({ banned: !r.p.banned });
@@ -46,6 +49,7 @@ Ladya.adminPanel = function (box) {
       <div class="btns"><button class="btn ghost2" data-ad="load">Обновить список</button><input id="ad-q" type="search" placeholder="Поиск по нику или почте" value="${e(q)}" aria-label="Поиск по нику или почте" style="flex:1;min-width:180px;padding:10px 12px;border-radius:12px;border:2px solid #e8dccb;background:#fff;color:#1a1238"></div>
       ${msg ? `<p class="msg" role="status">${e(msg)}</p>` : ''}
       ${loaded ? stats() : ''}
+      ${!loaded ? '' : reps === null ? '<p class="note">Жалобы пока не принимаются: обновите правила Firestore из файла firestore.rules.</p>' : `<h4>Жалобы: ${reps.length}</h4><div class="adlist">${reps.map(r => { const w = rows.find(x => x.id === r.who); return `<div class="adrow"><div class="adinfo"><b>${e(r.nick || '—')}</b><small>${e(WHY[r.why] || r.why)} · ${fmt(r.t)}</small>${r.note ? `<small>${e(r.note)}</small>` : ''}${r.chat ? `<small style="white-space:pre-wrap">Сообщения: ${e(r.chat)}</small>` : ''}</div><div class="adbtn">${w ? `<button class="mini-btn" data-ad="ban" data-id="${e(r.who)}">${w.p.banned ? 'Разблокировать' : 'Заблокировать'}</button>` : ''}<button class="mini-btn" data-ad="rdel" data-id="${e(r.id)}">Закрыть жалобу</button></div></div>`; }).join('')}</div>`}
       ${busy ? '<p class="note">Загружаю…</p>' : loaded ? `<p class="note">Игроков: ${rows.length}${ql ? ', найдено: ' + list.length : ''}</p>` : '<p class="note">Нажмите «Обновить список».</p>'}
       <div class="adlist">${list.map(r => { const s = wins(r.p); return `<div class="adrow${r.p.banned ? ' ban' : ''}">
         <span class="ava sm" style="background:${e(r.p.color || '#888')}">${e((r.p.nick || '?').slice(0, 1).toUpperCase())}</span>

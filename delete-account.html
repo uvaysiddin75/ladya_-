@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Удаление аккаунта — Ладья</title>
+<link href="fonts/fonts.css" rel="stylesheet"><link href="page.css" rel="stylesheet"><link rel="icon" href="icons/icon-192.png"></head><body>
+<div class="top"><a href="./"><span data-l="ru">← В «Ладью»</span><span data-l="uz">← «Ladya»ga</span><span data-l="en">← Back to Ladya</span></a><div role="group" aria-label="Language"><button type="button" data-set="ru">RU</button><button type="button" data-set="uz">UZ</button><button type="button" data-set="en">EN</button></div></div>
+<h1 data-l="ru">Удаление аккаунта</h1>
+<div data-l="ru">
+<p>Здесь можно удалить аккаунт игры «Ладья» (Ladya, автор UVAYSIDDIN VAFOYEV). Приложение для этого не нужно.</p><p><b>Удалятся сразу и навсегда:</b> почта и пароль, ник, очки, достижения, статистика, друзья, созданные вами онлайн-партии и ваши сообщения. <b>Могут остаться:</b> жалобы и профиль, заблокированный за нарушения.</p>
+</div>
+<h1 data-l="uz">Akkauntni o'chirish</h1>
+<div data-l="uz">
+<p>Bu yerda «Ladya» o'yini (muallif UVAYSIDDIN VAFOYEV) akkauntini o'chirish mumkin. Buning uchun ilova kerak emas.</p><p><b>Darhol va butunlay o'chadi:</b> pochta va parol, taxallus, ochkolar, yutuqlar, statistika, do'stlar, siz ochgan onlayn partiyalar va xabarlaringiz. <b>Qolishi mumkin:</b> shikoyatlar va qoidabuzarlik uchun bloklangan profil.</p>
+</div>
+<h1 data-l="en">Delete your account</h1>
+<div data-l="en">
+<p>Here you can delete your account in the game Ladya («Ладья», author UVAYSIDDIN VAFOYEV). You do not need the app.</p><p><b>Deleted at once and for good:</b> email and password, nickname, points, achievements, statistics, friends, the online matches you created and your messages. <b>May be kept:</b> reports, and a profile blocked for breaking the rules.</p>
+</div>
+<form id="f"><label><span data-l="ru">Почта</span><span data-l="uz">Pochta</span><span data-l="en">Email</span><input id="mail" type="email" autocomplete="email" required></label><label><span data-l="ru">Пароль</span><span data-l="uz">Parol</span><span data-l="en">Password</span><input id="pass" type="password" autocomplete="current-password" required></label><button id="go"><span data-l="ru">Удалить аккаунт навсегда</span><span data-l="uz">Akkauntni butunlay o'chirish</span><span data-l="en">Delete account for good</span></button></form>
+<p id="msg" role="status"></p>
+<p><span data-l="ru">Забыли пароль или не получается? Напишите нам: <a href="https://t.me/EFUTBAL_STARTUVA10">Telegram @EFUTBAL_STARTUVA10</a>, укажите свой ник и почту. Удалим в течение 30 дней.</span><span data-l="uz">Parolni unutdingizmi yoki o'chmayaptimi? Bizga yozing: <a href="https://t.me/EFUTBAL_STARTUVA10">Telegram @EFUTBAL_STARTUVA10</a>, taxallus va pochtangizni ko'rsating. 30 kun ichida o'chiramiz.</span><span data-l="en">Forgot your password, or it does not work? Write to us: <a href="https://t.me/EFUTBAL_STARTUVA10">Telegram @EFUTBAL_STARTUVA10</a> with your nickname and email. We will delete it within 30 days.</span></p>
+<script src="js/page.js"></script>
+<script>var Ladya = {};</script>
+<script src="js/config.js"></script>
+<script src="js/firebase.js"></script>
+<script>
+(function () {
+  var $ = function (i) { return document.getElementById(i); }, sure = false;
+  var T = function (r, u, e) { var l = document.documentElement.lang; return l === 'uz' ? u : l === 'en' ? e : r; };
+  $('f').onsubmit = async function (ev) {
+    ev.preventDefault();
+    if (!sure) { sure = true; $('msg').textContent = T('Вернуть аккаунт будет нельзя. Нажмите кнопку ещё раз, чтобы удалить.', "Akkauntni qaytarib bo'lmaydi. O'chirish uchun tugmani yana bosing.", 'This cannot be undone. Press the button again to delete.'); return; }
+    $('go').disabled = true; $('msg').textContent = T('Удаляю…', "O'chirilmoqda…", 'Deleting…');
+    try {
+      await Ladya.fb.login($('mail').value, $('pass').value); await Ladya.fb.deleteAccount($('pass').value);
+      $('f').hidden = true; $('f').style.display = 'none'; $('msg').textContent = T('Готово. Аккаунт и данные удалены.', "Tayyor. Akkaunt va ma'lumotlar o'chirildi.", 'Done. The account and its data are deleted.');
+    } catch (e) { sure = false; $('go').disabled = false; $('msg').textContent = T(String(e), "Bo'lmadi. Pochta, parol va internetni tekshiring.", 'That did not work. Check the email, password and connection.'); }
+  };
+})();
+</script>
+</body></html>

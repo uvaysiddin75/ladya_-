@@ -18,8 +18,7 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Ладья","url":"https://uvaysiddin75.github.io/ladya_-/","inLanguage":["ru","uz","en"],"description":"Бесплатные браузерные игры: шахматы, шашки, судоку, морской бой, 2048, сапёр."}</script>
 <meta name="claude:search" content="Ладья — портал браузерных игр с каталогом, категориями, поиском и отдельной вкладкой для каждой игры. Восемь рабочих игр: шахматы и шашки с компьютером, с другом онлайн или вдвоём, с тренером, который озвучивает правила, судоку, морской бой, падающие блоки, змейка, крестики-нолики и игра на память. Яркий дизайн: коралловый баннер с нарисованными шахматными фигурами, тёмно-сливовая шапка и карточки с иллюстрациями. Игроки создают свой аккаунт с ником и настройками: звук, цвет доски, сложность. Похоже на каталоги онлайн-игр и игровые порталы.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="fonts/fonts.css" rel="stylesheet">
 <link rel="stylesheet" href="js/gems.css">
 <style>
 :root{color-scheme:light dark;
@@ -320,6 +319,14 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .grow{flex:1}
 .btn.ghost2{background:var(--card);color:var(--ink);border:2px solid var(--line)}
 .btn.danger{color:#e0115f}
+.in-app #pwa,.in-app #donate{display:none!important}
+.accform label.agree{flex-direction:row;display:flex;align-items:flex-start;gap:10px;font-weight:400;line-height:1.45}.accform label.agree input{width:22px;height:22px;min-height:0;flex:none;margin:0}
+.sdlg{border:0;border-radius:20px;padding:22px;max-width:min(440px,92vw);width:100%;background:#fff8f1;color:#1a1238;max-height:88vh;overflow:auto}.sdlg::backdrop{background:rgba(12,8,30,.72)}
+.sdlg h3{margin:0 0 10px}.sdlg p,.sdlg li{font-size:15px;line-height:1.5}.sdlg ul{padding-left:20px;margin:8px 0}.sdlg a{color:#c23a1c}
+.sdlg .opts{display:grid;gap:6px;margin:12px 0}.sdlg .opts label{display:flex;gap:10px;align-items:center;min-height:44px;padding:0 12px;border:2px solid #e8dccb;border-radius:12px;background:#fff;cursor:pointer}
+.sdlg textarea,.sdlg input[type=password]{width:100%;box-sizing:border-box;min-height:46px;padding:10px 12px;border-radius:12px;border:2px solid #e8dccb;background:#fff;color:#1a1238;font:16px inherit;font-family:inherit}
+.sdlg .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.sdlg .btns .btn{min-height:46px}.sdlg .btn.ghost2{background:#fff;color:#1a1238;border:2px solid #e8dccb}.sdlg .btn.danger{background:#e0115f;color:#fff;border-color:#e0115f}
+.safebar{display:flex;gap:6px;flex-wrap:wrap}
 .setgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px 24px;align-items:end;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px}
 .setgrid label.check{flex-direction:row;align-items:center;gap:10px;color:var(--ink);font-size:15px;min-height:46px}
 .boards{grid-column:1/-1;display:flex;flex-direction:column;gap:8px;font-size:14px;color:var(--soft)}
@@ -485,7 +492,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
   <div><span class="alabel">Автор проекта</span><b class="aname">UVAYSIDDIN VAFOYEV</b></div>
   <div class="alinks"><button class="btn alt" id="pwa" hidden>Установить на телефон</button><a class="btn alt" href="https://t.me/EFUTBAL_STARTUVA10" target="_blank" rel="noopener">Telegram: @EFUTBAL_STARTUVA10</a><a class="btn main" href="https://t.me/EFOOTBALSTART" target="_blank" rel="noopener">Канал: @EFOOTBALSTART</a><button class="btn alt" id="donate" type="button">Поддержать автора</button><button class="btn alt" id="share" type="button">Поделиться ссылкой</button></div>
 </div></section>
-<footer class="band"><div class="wrap"><span>Ладья · игровой портал · © UVAYSIDDIN VAFOYEV</span><span><a class="flink" href="privacy.html">Политика конфиденциальности</a></span><span><a class="flink" href="https://t.me/EFUTBAL_STARTUVA10" target="_blank" rel="noopener">@EFUTBAL_STARTUVA10</a> · <a class="flink" href="https://t.me/EFOOTBALSTART" target="_blank" rel="noopener">@EFOOTBALSTART</a></span></div></footer>
+<footer class="band"><div class="wrap"><span>Ладья · игровой портал · © UVAYSIDDIN VAFOYEV</span><span><a class="flink" href="privacy.html">Политика конфиденциальности</a> · <a class="flink" href="rules.html">Правила общения</a></span><span><a class="flink" href="https://t.me/EFUTBAL_STARTUVA10" target="_blank" rel="noopener">@EFUTBAL_STARTUVA10</a> · <a class="flink" href="https://t.me/EFOOTBALSTART" target="_blank" rel="noopener">@EFOOTBALSTART</a></span></div></footer>
 </div>
 </main>
 
@@ -506,6 +513,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
     <p class="gauthor">Автор: <b>UVAYSIDDIN VAFOYEV</b> · <a href="https://t.me/EFUTBAL_STARTUVA10" target="_blank" rel="noopener">@EFUTBAL_STARTUVA10</a></p>
   </div>
 </div>
+<script src="js/app-mode.js"></script>
 <script src="js/bg.js"></script>
 <script src="js/config.js"></script>
 <script src="js/gate.js"></script>
@@ -533,6 +541,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 <script src="js/eye.js"></script>
 <script src="js/firebase.js"></script>
 <script src="js/admin.js"></script>
+<script src="js/safety.js"></script>
 <script src="js/account.js"></script>
 <script src="js/clock.js"></script>
 <script src="js/net.js"></script>
