@@ -105,7 +105,7 @@ Ladya.accountPage = function (el) {
     let h = '';
     if (p && !editing) {
       if (F && F.profile() && F.profile().banned) h += '<p class="msg" role="alert">Аккаунт заблокирован администратором. Игра онлайн недоступна.</p>';
-      h += `<div class="cover"><span class="ava" style="background:${e(p.color)}">${e(p.nick.slice(0, 1).toUpperCase())}</span><div><h2>${e(p.nick)}</h2><p>${e(p.email || '')}</p><span class="tag">${F && F.isAdmin && F.isAdmin() ? 'Администратор' : 'Игрок Ладьи'}</span>${rt()}</div></div>
+      h += `<div class="cover"><span class="ava" style="background:${e(p.color)}">${Ladya.rewards.mine() || e(p.nick.slice(0, 1).toUpperCase())}</span><div><h2>${e(p.nick)}</h2><p>${e(p.email || '')}</p><span class="tag">${F && F.isAdmin && F.isAdmin() ? 'Администратор' : 'Игрок Ладьи'}</span>${rt()}</div></div>
         <div class="btns"><button class="btn ghost2" data-a="edit">Изменить профиль</button><button class="btn ghost2" data-a="logout">Выйти</button><button class="btn ghost2 danger" data-a="wipe">Удалить аккаунт</button></div>${Ladya.profile && F.profile() ? '<h3>Мой профиль</h3>' + Ladya.profile.card(F.profile(), '') : ''}<h3>Моя статистика</h3>${stats()}<div data-sf-list translate="no">${Ladya.safety.list()}</div>`;
     } else if (p && editing) {
       h += `<h2>Профиль</h2><form class="accform" id="fedit"><label>Ник<input id="enick" maxlength="20" value="${e(p.nick)}" autocomplete="nickname"></label><label>Цвет аватара${swatches(pickColor)}</label>
@@ -160,7 +160,7 @@ Ladya.accountPage = function (el) {
       <label class="check"><input type="checkbox" id="s-dots" ${s.dots ? 'checked' : ''}> Показывать, куда можно сходить</label>
       <label class="check"><input type="checkbox" id="s-coords" ${s.coords ? 'checked' : ''}> Буквы и цифры на доске</label>
       <label class="check"><input type="checkbox" id="s-confirm" ${s.confirmResign ? 'checked' : ''}> Спрашивать перед «Сдаться»</label>
-      <div class="boards"><span>Цвет доски</span><div>${Object.entries(M.BOARDS).map(([k, b]) => `<button class="bt${s.board === k ? ' on' : ''}" data-b="${k}" aria-pressed="${s.board === k}"><i style="background:linear-gradient(135deg,${b.a} 50%,${b.b} 50%)"></i>${b.n}</button>`).join('')}</div></div>
+      <div class="boards"><span>Цвет доски</span><div>${Object.entries(M.BOARDS).filter(([k]) => Ladya.rewards.boardOk(k)).map(([k, b]) => `<button class="bt${s.board === k ? ' on' : ''}" data-b="${k}" aria-pressed="${s.board === k}"><i style="background:linear-gradient(135deg,${b.a} 50%,${b.b} 50%)"></i>${b.n}</button>`).join('')}<button class="bt" data-a="shop">Ещё доски</button></div></div>
       <button class="btn ghost2" id="s-test">Проверить голос</button>
     </div><p class="note">${M.me() ? (F ? 'Настройки сохраняются в вашем аккаунте на сервере.' : 'Настройки сохраняются в вашем аккаунте на этом устройстве.') : 'Вы играете как гость: настройки сохранятся в этом браузере.'}</p>`;
   };
@@ -172,8 +172,9 @@ Ladya.accountPage = function (el) {
   el.addEventListener('click', async ev => {
     const sw = ev.target.closest('.swb');
     if (sw) { ev.preventDefault(); pickColor = sw.dataset.c; el.querySelectorAll('.swb').forEach(b => { b.classList.toggle('on', b === sw); b.setAttribute('aria-pressed', b === sw); }); return; }
-    const bt = ev.target.closest('.bt'); if (bt) { M.setPref('board', bt.dataset.b); settings(); return; }
+    const bt = ev.target.closest('.bt[data-b]'); if (bt) { M.setPref('board', bt.dataset.b); settings(); return; }
     const b = ev.target.closest('[data-a]'); if (!b) { if (ev.target.id === 's-test') { const was = M.prefs().sound; Ladya.voice.say('Привет! Так звучит тренер Ладьи.', true); } return; }
+    if (b.dataset.a === 'shop') { Ladya.rewards.open(); return; }
     const a = b.dataset.a; msg = '';
     try {
       if (a === 'tab') { tab = b.dataset.t; }
@@ -209,7 +210,7 @@ Ladya.accountPage = function (el) {
     else if (t.id === 's-confirm') M.setPref('confirmResign', t.checked);
   });
   M.on(() => { if (!el.hidden && !el.contains(document.activeElement)) main(); });
-  render();
+  render(); Ladya.rewards.on(() => { if (!el.hidden) settings(); });
   if (Ladya.friends) Ladya.friends.mount($('acc-social'));
   Ladya.net.cloud($('acc-cloud'));
   if (F && Ladya.adminPanel) Ladya.adminPanel($('acc-admin'));

@@ -327,6 +327,12 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .sdlg .opts{display:grid;gap:6px;margin:12px 0}.sdlg .opts label{display:flex;gap:10px;align-items:center;min-height:44px;padding:0 12px;border:2px solid #e8dccb;border-radius:12px;background:#fff;cursor:pointer}
 .sdlg textarea,.sdlg input[type=password]{width:100%;box-sizing:border-box;min-height:46px;padding:10px 12px;border-radius:12px;border:2px solid #e8dccb;background:#fff;color:#1a1238;font:16px inherit;font-family:inherit}
 .sdlg .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.sdlg .btns .btn{min-height:46px}.sdlg .btn.ghost2{background:#fff;color:#1a1238;border:2px solid #e8dccb}.sdlg .btn.danger{background:#e0115f;color:#fff;border-color:#e0115f}
+#today-band{padding-block:28px 0}#today{display:grid;grid-template-columns:1fr 1fr;gap:16px}#today>div{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:14px}#today h2{font-size:20px;margin:0}
+.tdh,.shead{display:flex;align-items:center;justify-content:space-between;gap:10px}.coin{width:22px;height:22px;flex:none}.coins{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 14px;border:0;border-radius:999px;background:var(--tint);color:var(--ink);font:700 16px Manrope,sans-serif}
+.days{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.days li{display:grid;place-items:center;height:46px;border-radius:12px;background:var(--tint);font-weight:700;font-size:14px}.days .ok{background:#2bb8a4;color:#0c2b27}.days .now{background:#ffd84a;color:#1a1238;box-shadow:0 0 0 3px #ff5a36}
+#today .btn.main{margin-top:auto}#today .btn[disabled]{opacity:.6}.tdq ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}.tdq a{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:48px;padding:6px 14px;border-radius:12px;background:var(--tint);color:inherit;text-decoration:none;font-weight:600}.tdq .ok a{opacity:.65}.tdq em{font-style:normal;display:inline-flex;gap:6px;align-items:center;white-space:nowrap;font-weight:700}.tdr{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px}.tdr input{width:22px;height:22px}
+.shead .coins{background:#fff0e6;color:#1a1238}.sdlg h4{margin:18px 0 8px}.stiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}.stile{display:grid;justify-items:center;gap:6px;padding:12px 6px;border:2px solid #e8dccb;border-radius:14px;background:#fff;color:#1a1238;font:600 14px Manrope,sans-serif}.stile.on{border-color:#ff5a36}.stile[disabled]{opacity:.55}.stile span{display:inline-flex;gap:5px;align-items:center;min-height:22px}.stile i{font-style:normal}.sbd{width:52px;height:52px;border-radius:10px}.sfc{font-size:40px;line-height:52px}
+@media(max-width:760px){#today{grid-template-columns:1fr}}
 .safebar{display:flex;gap:6px;flex-wrap:wrap}
 .setgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px 24px;align-items:end;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px}
 .setgrid label.check{flex-direction:row;align-items:center;gap:10px;color:var(--ink);font-size:15px;min-height:46px}
@@ -474,6 +480,8 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
   <svg id="art" viewBox="0 0 600 440" role="img" aria-label="Шахматные фигуры на клетчатом полу"></svg>
 </div></section>
 
+<section class="band" id="today-band"><div class="wrap" id="today" translate="no"></div></section>
+
 <section class="band" id="catalog-list"><div class="wrap">
   <div class="cathead"><h2>Каталог игр</h2><p id="count"></p></div>
   <div id="chips" role="toolbar" aria-label="Категории"></div>
@@ -565,6 +573,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 <script src="js/football.js"></script>
 <script src="js/daily.js"></script>
 <script src="js/sfx.js"></script>
+<script src="js/rewards.js"></script>
 <script src="js/nardy-core.js"></script>
 <script src="js/nardy.js"></script>
 <script src="js/durak-core.js"></script>

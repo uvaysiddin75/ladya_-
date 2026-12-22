@@ -1,5 +1,6 @@
 package io.github.uvaysiddin75.ladya;
 
+import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
@@ -28,6 +29,9 @@ import android.widget.FrameLayout;
 import android.widget.Toast;
 import android.window.OnBackInvokedDispatcher;
 
+import com.google.android.play.core.review.ReviewManager;
+import com.google.android.play.core.review.ReviewManagerFactory;
+
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -48,6 +52,7 @@ public class MainActivity extends Activity {
     private static final String BASE = "/ladya_-/";
     private static final String HOME = "https://" + HOST + BASE;
 
+    private static final int ASK_NOTIFY = 1;
     private static long lastGone;
 
     private FrameLayout root;
@@ -258,6 +263,14 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    public void onRequestPermissionsResult(int code, String[] names, int[] res) {
+        super.onRequestPermissionsResult(code, names, res);
+        if (code != ASK_NOTIFY) return;
+        Reminder.set(this, Reminder.allowed(this));
+        if (web != null) web.evaluateJavascript("window.__ladyaReminder&&__ladyaReminder()", null);
+    }
+
+    @Override
     protected void onSaveInstanceState(Bundle b) {
         super.onSaveInstanceState(b);
         if (web != null) web.saveState(b);
@@ -273,6 +286,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        Reminder.opened(this);
         if (web != null) web.onResume();
     }
 
@@ -289,6 +303,34 @@ public class MainActivity extends Activity {
         public void share(String text) {
             Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text);
             runOnUiThread(() -> startActivity(Intent.createChooser(i, null)));
+        }
+
+        @JavascriptInterface
+        public boolean reminderOn() {
+            return Reminder.isOn(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void setReminder(boolean on) {
+            runOnUiThread(() -> {
+                if (on && !Reminder.allowed(MainActivity.this)) requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, ASK_NOTIFY);
+                else Reminder.set(MainActivity.this, on);
+            });
+        }
+
+        /** Текст напоминания на языке, который выбран в игре. */
+        @JavascriptInterface
+        public void reminderText(String title, String text) {
+            Reminder.prefs(MainActivity.this).edit().putString("title", title).putString("text", text).apply();
+        }
+
+        /** Окно оценки Google Play. Появится ли оно, решает сам магазин. */
+        @JavascriptInterface
+        public void review() {
+            runOnUiThread(() -> {
+                ReviewManager m = ReviewManagerFactory.create(MainActivity.this);
+                m.requestReviewFlow().addOnSuccessListener(info -> { if (!isFinishing() && !isDestroyed()) m.launchReviewFlow(MainActivity.this, info); });
+            });
         }
 
         @JavascriptInterface

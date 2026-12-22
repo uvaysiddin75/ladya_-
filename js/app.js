@@ -137,8 +137,8 @@ football:`<rect width="160" height="100" fill="#59b7f0"/><rect y="58" width="160
       }
       if (id === 'home') { const el = h && document.getElementById(h); if (el && h !== 'home') el.scrollIntoView({ block: 'start' }); else if (h === 'home') scrollTo(0, 0); }
     };
-    const chip = () => { const p = Ladya.me.me(), c = $('mechip'); if (!c) return; c.innerHTML = p ? `<span class="ava sm" style="background:${Ladya.net.esc(p.color)}">${Ladya.net.esc(p.nick.slice(0, 1).toUpperCase())}</span><span>${Ladya.net.esc(p.nick)}</span>` : '<span>Войти</span>'; };
-    Ladya.me.on(chip); chip(); Ladya.me.apply();
+    const chip = () => { const p = Ladya.me.me(), c = $('mechip'); if (!c) return; c.innerHTML = p ? `<span class="ava sm" style="background:${Ladya.net.esc(p.color)}">${Ladya.rewards.mine() || Ladya.net.esc(p.nick.slice(0, 1).toUpperCase())}</span><span>${Ladya.net.esc(p.nick)}</span>` : '<span>Войти</span>'; };
+    Ladya.me.on(chip); Ladya.rewards.on(chip); chip(); Ladya.me.apply();
     addEventListener('hashchange', show);
     addEventListener('claude:export', e => e.detail.setRows('#grid', games.map(g => ({ 'Игра': g.t, 'Категории': g.c.join(', '), 'Описание': g.d }))));
     drawChips(); drawGrid();

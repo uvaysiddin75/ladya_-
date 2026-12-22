@@ -26,7 +26,7 @@ Ladya.friends = (function () {
   // очки за сутки
   const dayPts = (p, k) => (p.tp && p.tp[k]) || 0;
   const weekPts = p => { const w0 = weekStart(Date.now()); let s = 0; for (const k in (p.tp || {})) if (k >= w0 && k <= dayKey()) s += p.tp[k] || 0; return s; };
-  const ava = p => `<span class="ava" style="background:${esc(p.color || '#ff5a36')}">${esc(String(p.nick || '?').slice(0, 1).toUpperCase())}</span>`;
+  const ava = p => `<span class="ava" style="background:${esc(p.color || '#ff5a36')}">${Ladya.rewards&&Ladya.rewards.face(p.face)||esc(String(p.nick || '?').slice(0, 1).toUpperCase())}</span>`;
 
   const friendsHtml = () => {
     if (!me()) return '<h3>Друзья</h3><p class="note"><a href="#account">Войдите в аккаунт</a>, чтобы добавлять друзей и видеть, кто сейчас в сети.</p>';

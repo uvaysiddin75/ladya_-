@@ -49,7 +49,7 @@ Ladya.profile = (function () {
   };
   const locale = () => { const l = Ladya.i18n ? Ladya.i18n.lang : 'ru'; return l === 'uz' ? 'uz-UZ' : l === 'en' ? 'en-GB' : 'ru-RU'; };
   const since = p => { try { return p.created ? new Date(p.created).toLocaleDateString(locale(), { year: 'numeric', month: 'long', day: 'numeric' }) : ''; } catch (e) { return ''; } };
-  const ava = p => `<span class="ava" style="background:${esc(p.color || '#ff5a36')}">${esc(String(p.nick || '?').slice(0, 1).toUpperCase())}</span>`;
+  const ava = p => `<span class="ava" style="background:${esc(p.color || '#ff5a36')}">${Ladya.rewards&&Ladya.rewards.face(p.face)||esc(String(p.nick || '?').slice(0, 1).toUpperCase())}</span>`;
   // полная карточка
   const card = (p, who) => {
     const c = compute(p);
