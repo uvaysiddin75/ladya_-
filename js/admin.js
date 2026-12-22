@@ -3,7 +3,7 @@
 Ladya.adminPanel = function (box) {
   const F = Ladya.fb; if (!F || !box) return;
   const e = Ladya.net.esc, fmt = t => t ? new Date(t).toLocaleString() : '—';
-  let rows = [], q = '', msg = '', loaded = false, busy = false;
+  let vis = null, rows = [], q = '', msg = '', loaded = false, busy = false;
   const st = () => F.store();
   const wins = p => { let w = 0, l = 0, d = 0; Object.values(p.stats || {}).forEach(s => { w += s.w || 0; l += s.l || 0; d += s.d || 0; }); return { w, l, d }; };
 
@@ -13,6 +13,7 @@ Ladya.adminPanel = function (box) {
       const [ps, pr] = await Promise.all([st().collection('players').orderBy('created', 'desc').limit(500).get(), st().collection('private').get().catch(() => null)]);
       const priv = {}; if (pr) pr.forEach(d => { priv[d.id] = d.data(); });
       rows = ps.docs.map(d => ({ id: d.id, p: d.data(), v: priv[d.id] || {} }));
+      try { const vs = await st().collection('visits').limit(5000).get(); vis = {}; vs.forEach(d => { const k = d.data().d; vis[k] = (vis[k] || 0) + 1; }); } catch (e) { vis = null; }
       loaded = true;
     } catch (err) { msg = 'Ошибка: ' + ((err && (err.code || err.message)) || 'неизвестная'); }
     busy = false; draw();
@@ -30,9 +31,10 @@ Ladya.adminPanel = function (box) {
     const now = Date.now(), D = 864e5, act = r => Math.max(r.p.last || 0, r.v.lastLogin || 0), cnt = f => rows.filter(f).length;
     const games = rows.reduce((a, r) => { const w = wins(r.p); return a + w.w + w.l + w.d; }, 0);
     const days = []; for (let i = 13; i >= 0; i--) { const t0 = new Date(); t0.setHours(0, 0, 0, 0); const a = t0.getTime() - i * D; days.push({ a, n: cnt(r => r.p.created >= a && r.p.created < a + D) }); }
+    const dk = t => new Date(t + 5 * 36e5).toISOString().slice(0, 10), td = dk(now); let wk = 0; if (vis) for (let i = 0; i < 7; i++) wk += vis[dk(now - i * D)] || 0;
     const mx = Math.max(1, ...days.map(d => d.n));
     const tile = (n, t) => `<div><b>${n}</b><span>${t}</span></div>`;
-    return `<div class="ptiles adstat">${tile(rows.length, 'Всего игроков')}${tile(cnt(r => now - act(r) < 5 * 6e4), 'Сейчас в сети')}${tile(cnt(r => now - act(r) < D), 'Были за сутки')}${tile(cnt(r => now - act(r) < 7 * D), 'Были за неделю')}${tile(cnt(r => now - (r.p.created || 0) < D), 'Новых за сутки')}${tile(cnt(r => now - (r.p.created || 0) < 7 * D), 'Новых за неделю')}${tile(games, 'Сыграно партий')}</div>
+    return `<div class="ptiles adstat">${tile(rows.length, 'Всего игроков')}${tile(cnt(r => now - act(r) < 5 * 6e4), 'Сейчас в сети')}${tile(cnt(r => now - act(r) < D), 'Были за сутки')}${tile(cnt(r => now - act(r) < 7 * D), 'Были за неделю')}${tile(cnt(r => now - (r.p.created || 0) < D), 'Новых за сутки')}${tile(cnt(r => now - (r.p.created || 0) < 7 * D), 'Новых за неделю')}${tile(games, 'Сыграно партий')}${vis ? tile(vis[td] || 0, 'Посетителей сегодня') + tile(wk, 'Посетителей за неделю') : ''}</div>${vis ? '' : '<p class="note">Счётчик посетителей-гостей включится после обновления правил базы.</p>'}
       <p class="note">Регистрации за 14 дней:</p><div class="adbars" aria-hidden="true">${days.map(d => `<i title="${new Date(d.a).toLocaleDateString()}: ${d.n}" style="height:${4 + Math.round(d.n * 46 / mx)}px"></i>`).join('')}</div>`;
   }
   function draw() {

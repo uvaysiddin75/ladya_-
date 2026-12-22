@@ -34,6 +34,15 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
     // партии онлайн: создаёт игрок (не заблокированный), ходят только два участника
+    // анонимный счётчик посетителей: гость может только создать запись «день_код», читает и чистит администратор
+    match /visits/{id} {
+      allow create: if id.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}_[a-z0-9]{12}$')
+        && request.resource.data.keys().hasOnly(['d'])
+        && request.resource.data.d is string
+        && id.split('_')[0] == request.resource.data.d;
+      allow read, delete: if isAdmin();
+      allow update: if false;
+    }
     match /matches/{id} {
       allow read: if true;
       allow create: if request.auth != null
