@@ -12,6 +12,9 @@ Ladya.register('gems', function (root, api) {
   /* ================= стартовый экран ================= */
   root.setAttribute('translate', 'no'); root.classList.add('gmroot');
   let armed = null;
+  // клавиши: на русском показываем и русскую букву с той же кнопки
+  const K = (a, ru) => `<kbd>${a}</kbd>` + (ru && Ladya.i18n && Ladya.i18n.lang === 'ru' ? ` <kbd>${ru}</kbd>` : '');
+  const keyList = () => `<dl class="gmkeys">${[[K('1') + '–' + K('6') + ' ' + K(t('wheel')), 'kPick'], [K('E', 'У') + ' ' + K('/'), 'kBag'], [K('Esc'), 'kMenu'], [K('Esc') + ' → ' + K('Q', 'Й'), 'kExit'], [K(t('mouse')), 'kLook'], [K('W A S D', 'Ц Ф Ы В'), 'kMove'], [K(t('space')), 'kJump'], [K('Shift'), 'kRun'], [K(t('lmb')), 'kDig'], [K(t('rmb')), 'kPut'], [K('F', 'А'), 'kFly'], [K('H', 'Р'), 'kHide']].map(([k, l]) => `<div><dt>${k}</dt><dd>${t(l)}</dd></div>`).join('')}</dl>`;
   const has = m => { try { return !!localStorage.getItem(KEY[m]); } catch (e) { return false; } };
   function menu() {
     armed = null;
@@ -19,7 +22,7 @@ Ladya.register('gems', function (root, api) {
       <button class="btn main" data-go="${m}">${has(m) ? t('cont') : t('play')}</button>${has(m) ? `<button class="btn gmghost" data-new="${m}">${t('fresh')}</button>` : ''}</div>`;
     root.innerHTML = `<div class="gmstart"><div class="gmhero"><canvas id="gmart" width="900" height="300" aria-hidden="true"></canvas><p>${t('lead')}</p></div>
       <div class="gmcards">${card('adv', 'adv', 'advD')}${card('work', 'work', 'workD')}</div>
-      <div class="gmhelp"><details ${TOUCH ? '' : 'open'}><summary>${t('keys')}</summary><p>${t('keysT')}</p></details><details ${TOUCH ? 'open' : ''}><summary>${t('touch')}</summary><p>${t('touchT')}</p></details><p class="note">${t('saved')}</p></div></div>`;
+      <div class="gmhelp"><details ${TOUCH ? '' : 'open'}><summary>${t('keys')}</summary>${keyList()}</details><details ${TOUCH ? 'open' : ''}><summary>${t('touch')}</summary><p>${t('touchT')}</p></details><p class="note">${t('saved')}</p></div></div>`;
     art(root.querySelector('#gmart'));
     const pc = root.querySelector('#gmpeace'); if (pc) pc.onchange = () => { opt.peace = pc.checked; api.store(OPT, opt); };
     root.querySelectorAll('[data-go]').forEach(b => b.onclick = () => begin(b.dataset.go, false));
@@ -146,11 +149,11 @@ Ladya.register('gems', function (root, api) {
     layer = document.createElement('div'); layer.id = 'gems'; layer.setAttribute('translate', 'no'); layer.className = (TOUCH ? 'touch ' : '') + mode;
     layer.innerHTML = `<canvas id="gmc" aria-label="${t('title')}"></canvas><div class="gmwater" id="gmwater"></div><div class="gmhurt" id="gmhurt"></div>
       <div class="gmaim" id="gmaim"><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="22" pathLength="100"/></svg><i></i></div>
-      <div class="gmtop"><div class="gmbars" id="gmbars"></div><div class="gmbtns"><button id="gmfly" aria-label="${t('fly')}">${ICO.fly}</button><button id="gmbag" aria-label="${t('bag')}">${ICO.bag}</button><button id="gmpause" aria-label="${t('pause')}"><svg viewBox="0 0 48 48"><path d="M16 11v26M32 11v26" stroke="currentColor" stroke-width="7" stroke-linecap="round"/></svg></button></div></div>
+      <div class="gmtop"><div class="gmbars" id="gmbars"></div><div class="gmbtns"><button id="gmfly" aria-label="${t('fly')}">${ICO.fly}<kbd>F</kbd></button><button id="gmbag" aria-label="${t('bag')}">${ICO.bag}<kbd>E</kbd></button><button id="gmpause" aria-label="${t('pause')}"><svg viewBox="0 0 48 48"><path d="M16 11v26M32 11v26" stroke="currentColor" stroke-width="7" stroke-linecap="round"/></svg><kbd>Esc</kbd></button></div></div>
       <button class="gmquest" id="gmquest"></button><div class="gmhome" id="gmhome"><i>▲</i><span></span></div><div class="gmmsg" id="gmmsg" role="status"></div><div class="gmgot" id="gmgot"></div>
       <div class="gmjoy" id="gmjoy"><i></i></div>
       <div class="gmpad" id="gmpad"><button data-k="jump">${ICO.jump}<span>${t('jump')}</span></button><button data-k="put">${ICO.put}<span id="gmputl">${t('put')}</span></button><button data-k="down">${ICO.jump}<span>${t('down')}</span></button><button data-k="dig" class="big">${ICO.dig}<span>${t('dig')}</span></button></div>
-      <div class="gmbar" id="gmbar"></div><div class="gmdlg" id="gmdlg"><div class="gmload"><b>${t('title')}</b><p>${t('load')}</p><div><i id="gmlp"></i></div></div></div>`;
+      ${TOUCH ? '' : `<div class="gmhints" id="gmhints">${[[K('1') + '–' + K('6'), 'pick'], [K('E', 'У') + ' ' + K('/'), 'bag'], [K('Esc'), 'menu'], [K(t('lmb')), 'dig'], [K(t('rmb')), 'put'], [K('H', 'Р'), 'kHide']].map(([k, l]) => `<div>${k}<span>${t(l)}</span></div>`).join('')}</div><div class="gmclick" id="gmclick">${t('click')}</div>`}<div class="gmbar" id="gmbar"></div><div class="gmdlg" id="gmdlg"><div class="gmload"><b>${t('title')}</b><p>${t('load')}</p><div><i id="gmlp"></i></div></div></div>`;
     document.body.appendChild(layer); document.documentElement.classList.add('in3d'); cv = $('gmc');
     try { gl = cv.getContext('webgl2', { antialias: devicePixelRatio < 2, alpha: false, powerPreference: 'high-performance' }); } catch (e) { gl = null; }
     if (!gl) { closeLayer(); root.innerHTML = `<p class="note">${t('nogl')}</p>`; return false; }
@@ -477,7 +480,7 @@ Ladya.register('gems', function (root, api) {
   }
   function perf(ms) { if (state !== 'play' || ms > 400) return; fps.t += ms; if (++fps.n < 90) return; const a = fps.t / fps.n; fps.n = fps.t = 0; if (a > 34) { if (++fps.bad < 2) return; fps.bad = 0; if (scale > .6) { scale -= .15; resize(); } else if (dist > 3) dist--; } else fps.bad = 0; }
   function start() { // не застрять в блоке
-    for (let i = 0; i < 40 && hits(pl, pl.x, pl.y, pl.z); i++) pl.y = Math.floor(pl.y) + 1; pl.fall = pl.y; $('gmdlg').hidden = true; $('gmdlg').innerHTML = ''; state = 'play'; shown = {}; quests(); if (kitSay) { kitSay = false; dirty = true; say(t('kit'), true); } hud(9); lock();
+    for (let i = 0; i < 40 && hits(pl, pl.x, pl.y, pl.z); i++) pl.y = Math.floor(pl.y) + 1; pl.fall = pl.y; $('gmdlg').hidden = true; $('gmdlg').innerHTML = ''; state = 'play'; shown = {}; quests(); if (kitSay) { kitSay = false; dirty = true; say(t('kit'), true); } hud(9); if (!TOUCH && !opt.known) help(); else lock();
   }
 
   /* ================= панели ================= */
@@ -486,18 +489,19 @@ Ladya.register('gems', function (root, api) {
     const bars = creative() ? '' : [['hp', S.hp], ['en', S.en]].concat(armor() ? [['def', armor() / .6 * 10]] : []).concat(pl.air < 9.8 ? [['air', pl.air]] : []).map(([k, v]) => `<div class="gmb ${k}" role="img" aria-label="${t(k)}: ${Math.ceil(v)}"><span>${t(k)}</span><i style="--v:${Math.round(clamp(v, 0, 10) * 5) * 2}%"></i></div>`).join(''); if (bars !== shown.bars) $('gmbars').innerHTML = shown.bars = bars;
     const bk = JSON.stringify([S.bar, S.sel, S.bar.map(i => cnt(i)), Ladya.i18n && Ladya.i18n.lang]); if (bk !== shown.bar) { shown.bar = bk; $('gmbar').innerHTML = slots(); }
     const c = context(), l = t(c); if (l !== shown.put) $('gmputl').textContent = shown.put = l; const wet = W.get(Math.floor(pl.x), Math.floor(eyeY()), Math.floor(pl.z)) === B.WATER; $('gmwater').classList.toggle('on', wet);
-    layer.classList.toggle('flying', pl.fly); layer.classList.toggle('low', !creative() && S.hp < 3);
+    if (!TOUCH) { $('gmclick').hidden = document.pointerLockElement === cv || state !== 'play'; $('gmhints').hidden = !!opt.nohint; } layer.classList.toggle('flying', pl.fly); layer.classList.toggle('low', !creative() && S.hp < 3);
     if (!creative()) { const q = QS[S.q], s = q ? (() => { const [a, b] = q[1](); return `<b>${t('next')} ${S.q + 1}/${QS.length}</b><span>${L.quest(q[0])}${b > 1 ? ` · ${Math.min(a, b)}/${b}` : ''}</span>`; })() : ''; if (s !== shown.q) { $('gmquest').innerHTML = shown.q = s; $('gmquest').hidden = !s; } } else $('gmquest').hidden = true;
     const dx = S.home[0] - pl.x, dz = S.home[2] - pl.z, q = Math.hypot(dx, dz), hm = $('gmhome'); hm.hidden = q < 18; if (q >= 18) { hm.firstElementChild.style.transform = `rotate(${pl.yaw - Math.atan2(-dx, -dz)}rad)`; hm.lastElementChild.textContent = `${t('home')} ${Math.round(q)}`; }
   }
-  const slots = () => S.bar.map((id, i) => { const n = cnt(id), ok = id && (creative() || n); return `<button data-s="${i}" class="${i === S.sel ? 'on' : ''}" aria-label="${ok ? nm(id) : i + 1}">${ok ? `<img alt="" src="${A.icon(id)}">${creative() ? '' : `<b>${n > 999 ? '999+' : n}</b>`}` : ''}</button>`; }).join('');
+  const slots = () => S.bar.map((id, i) => { const n = cnt(id), ok = id && (creative() || n); return `<button data-s="${i}" class="${i === S.sel ? 'on' : ''}" aria-label="${ok ? nm(id) : i + 1}">${ok ? `<img alt="" src="${A.icon(id)}">${creative() ? '' : `<b>${n > 999 ? '999+' : n}</b>`}` : ''}${TOUCH ? '' : `<kbd>${i + 1}</kbd>`}</button>`; }).join('');
+  function help() { state = 'pause'; stopInput(); dialog(`<h2>${t('how')}</h2>${keyList()}<button class="btn main" data-a="known">${t('ok')}</button>`); }
   function pickSlot(i) { S.sel = (i + SLOTS) % SLOTS; const id = S.bar[S.sel]; if (id && (creative() || cnt(id))) say(nm(id)); shown.bar = ''; tone(500, .04, 'triangle', .05); }
   function dialog(html) { const d = $('gmdlg'); d.innerHTML = `<div class="gmbox">${html}</div>`; d.hidden = false; if (document.pointerLockElement) document.exitPointerLock(); }
   function stopInput() { keys = {}; joy = look = null; digging = hold = false; dig = null; const j = layer && $('gmjoy'); if (j) { j.classList.remove('on'); j.style.left = j.style.top = ''; j.firstElementChild.style.transform = ''; } if (layer) layer.querySelectorAll('.gmpad .dn').forEach(b => b.classList.remove('dn')); }
   function pause() {
     if (state !== 'play' && state !== 'pause') return; state = 'pause'; stopInput(); save();
     const seg = (k, a) => `<div class="gmseg">${a.map(([v, l]) => `<button data-o="${k}" data-v="${v}" aria-pressed="${opt[k] === v}">${l}</button>`).join('')}</div>`, tg = (k, l) => `<label class="gmchk"><input type="checkbox" data-t="${k}" ${opt[k] ? 'checked' : ''}><span>${t(l)}</span></label>`;
-    dialog(`<h2>${t('pause')}</h2><button class="btn main" data-a="resume">${t('resume')}</button><p>${t('dist')}</p>${seg('dist', [[4, t('near')], [6, t('mid')], [9, t('far')]])}<label class="gmrange">${t('sens')}<input type="range" min="0.4" max="2.2" step="0.1" value="${opt.sens}" data-r="sens"></label>${tg('step', 'step')}${tg('sound', 'sound')}${creative() ? '' : tg('peace', 'peace')}<details><summary>${t(TOUCH ? 'touch' : 'keys')}</summary><p>${t(TOUCH ? 'touchT' : 'keysT')}</p></details><button class="btn gmghost" data-a="exit">${t('exit')}</button>`);
+    dialog(`<h2>${t('pause')}</h2><button class="btn main" data-a="resume">${t('resume')}${TOUCH ? '' : ' <kbd>Esc</kbd>'}</button><button class="btn gmghost" data-a="exit">${t('exit')}${TOUCH ? '' : ' ' + K('Q', 'Й')}</button><p class="gmhint">${t('saved')}</p><p>${t('dist')}</p>${seg('dist', [[4, t('near')], [6, t('mid')], [9, t('far')]])}<label class="gmrange">${t('sens')}<input type="range" min="0.4" max="2.2" step="0.1" value="${opt.sens}" data-r="sens"></label>${tg('step', 'step')}${tg('sound', 'sound')}${creative() ? '' : tg('peace', 'peace')}<details><summary>${t(TOUCH ? 'touch' : 'keys')}</summary>${TOUCH ? `<p>${t('touchT')}</p>` : keyList()}</details>`);
   }
   function resume() { if (state !== 'pause') return; $('gmdlg').hidden = true; $('gmdlg').innerHTML = ''; state = 'play'; last = performance.now(); shown = {}; lock(); }
   const SLOT = ['head', 'body', 'feet', 'arm', 'back', 'charm'];
@@ -512,7 +516,7 @@ Ladya.register('gems', function (root, api) {
       const eq = {}; SLOT.forEach(k => eq[k] = worn(k)); eq.tool = S.tool; cls = 'gmtwo';
       const slot = k => { const id = k === 'tool' ? (S.tool ? 't' + S.tool : 0) : eq[k]; return `<button class="gmeq ${id ? 'on' : ''}" data-eq="${k}" ${k === 'tool' || !id ? 'data-find="1"' : ''} aria-label="${t(k)}: ${id ? nm(id) : '—'}">${id ? `<img alt="" src="${A.icon(id)}">` : ''}<span>${t(k)}</span></button>`; };
       const hero = creative() ? '' : `<div class="gmman"><div class="gmdoll"><div>${['head', 'body', 'feet'].map(slot).join('')}</div><figure>${A.hero(eq)}</figure><div>${['arm', 'tool', 'back', 'charm'].map(slot).join('')}</div></div><p>${t('def')} <b>${Math.round(armor() * 100)}%</b> · ${t('dmg')} <b>${Math.max(1 + S.tool * .5, eq.arm ? G.GEAR[eq.arm].dmg : 0)}</b></p></div>`;
-      body = `${hero}<div class="gmstuff">${chips(G.CATS.filter(k => !creative() || !['gear', 'food', 'mat'].includes(k)), k => k === 'all' || inv.some(i => G.cat(i) === k))}<p class="gmhint">${inv.length ? (list.length ? t(chip === 'gear' ? 'gearH' : 'bagH') : t('nocat')) : t('empty')}</p><div class="gmgrid">${list.map(id => cell(id, num(id), 'data-i')).join('')}</div></div>`;
+      body = `${hero}<div class="gmstuff">${chips(G.CATS.filter(k => !creative() || !['gear', 'food', 'mat'].includes(k)), k => k === 'all' || inv.some(i => G.cat(i) === k))}<p class="gmhint">${inv.length ? (list.length ? t(chip === 'gear' ? 'gearH' : TOUCH ? 'bagH' : 'bagK') : t('nocat')) : t('empty')}</p><div class="gmgrid">${list.map(id => cell(id, num(id), 'data-i')).join('')}</div></div>`;
     } else if (tab === 'box') {
       const c = S.box[boxKey] || {}, ks = Object.keys(c).map(Number).sort((a, b) => order(a) - order(b)); cls = 'gmtwo half';
       body = `<div class="gmstuff"><p class="gmhint">${t('boxH')}</p><div class="gmgrid">${ks.map(id => cell(id, c[id], 'data-take')).join('') || `<p class="gmhint">${t('boxE')}</p>`}</div></div><div class="gmstuff"><h3>${t('bag')}</h3><div class="gmgrid">${inv.map(id => cell(id, num(id), 'data-give')).join('') || `<p class="gmhint">${t('nocat')}</p>`}</div></div>`;
@@ -522,7 +526,7 @@ Ladya.register('gems', function (root, api) {
       const rows = all.filter(r => chip === 'all' || G.cat(r[2]) === chip).sort((a, b) => b[0] - a[0]); body = chips(G.CATS.filter(k => k !== 'mat'), k => k === 'all' || all.some(r => r[0] && G.cat(r[2]) === k)) + (rows.map(r => r[1]).join('') || `<p class="gmhint">${t('nocat')}</p>`);
     } else body = QS.map(([k, f], i) => { const [a, b] = f(); return `<div class="gmq ${i < S.q ? 'ok' : i === S.q ? 'now' : ''}"><i>${i < S.q ? '✓' : i + 1}</i><span>${L.quest(k)}</span>${b > 1 ? `<b>${Math.min(a, b)}/${b}</b>` : ''}</div>`; }).join('');
     const foot = tab === 'bag' ? `<div class="gmbar in">${slots()}</div>` : tab === 'box' ? `<div class="gmseg">${[[1, 'one'], [10, 'ten'], [0, 'every']].map(([v, l]) => `<button data-n="${v}" aria-pressed="${moveN === v}">${t(l)}</button>`).join('')}</div>` : '';
-    dialog(`<div class="gmtabs">${(creative() ? ['bag'] : tab === 'box' ? ['box'] : ['bag', 'craft', 'tasks']).map(k => `<button data-tab="${k}" aria-pressed="${k === tab}">${t(k === 'box' ? 'store' : k)}</button>`).join('')}<button class="gmx" data-a="resume" aria-label="${t('close')}">✕</button></div><div class="gmscroll ${cls}">${body}</div>${foot}`);
+    dialog(`<div class="gmtabs">${(creative() ? ['bag'] : tab === 'box' ? ['box'] : ['bag', 'craft', 'tasks']).map(k => `<button data-tab="${k}" aria-pressed="${k === tab}">${t(k === 'box' ? 'store' : k)}</button>`).join('')}<button class="gmx" data-a="resume" aria-label="${t('close')}">✕${TOUCH ? '' : '<kbd>E</kbd>'}</button></div><div class="gmscroll ${cls}">${body}</div>${foot}`);
     layer.querySelector('.gmbox').classList.add('wide'); const nc = layer.querySelector('.gmchips'); if (nc) { nc.scrollLeft = left0; const on = nc.querySelector('[aria-pressed=true]'); if (on) { const a = on.offsetLeft - nc.offsetLeft; if (a < nc.scrollLeft || a + on.offsetWidth > nc.scrollLeft + nc.clientWidth) nc.scrollLeft = a - 20; } } if (same) layer.querySelector('.gmscroll').scrollTop = top0; shown.tab = tab + chip;
   }
   function equip(id) { const k = G.GEAR[id].s; S.eq[k] = S.eq[k] === id ? 0 : id; dirty = true; tone(S.eq[k] ? 620 : 380, .08, 'triangle', .08); bag(); }
@@ -565,7 +569,7 @@ Ladya.register('gems', function (root, api) {
     $('gmbar').addEventListener('pointerdown', e => { const b = e.target.closest('[data-s]'); if (b) { e.preventDefault(); pickSlot(+b.dataset.s); } });
     $('gmdlg').addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
-      if (d.a === 'resume') resume(); else if (d.a === 'exit') leave(); else if (d.a === 'again') goHome(); else if (d.tab) bag(d.tab); else if (d.m) make(d.m); else if (d.chip) { chip = d.chip; bag(); } else if (d.take) move(+d.take, true); else if (d.give) move(+d.give, false); else if (d.n) { moveN = +d.n; bag('box'); } else if (d.eq) { if (d.find) { chip = 'gear'; bag(d.eq === 'tool' ? 'craft' : 'bag'); } else equip(S.eq[d.eq]); } else if (d.i && G.GEAR[d.i]) equip(+d.i); else if (d.s) { S.sel = +d.s; bag(); } else if (d.i) { S.bar[S.sel] = +d.i; dirty = true; tone(600, .05, 'triangle', .06); bag(); }
+      if (d.a === 'resume') resume(); else if (d.a === 'known') { opt.known = true; api.store(OPT, opt); resume(); } else if (d.a === 'exit') leave(); else if (d.a === 'again') goHome(); else if (d.tab) bag(d.tab); else if (d.m) make(d.m); else if (d.chip) { chip = d.chip; bag(); } else if (d.take) move(+d.take, true); else if (d.give) move(+d.give, false); else if (d.n) { moveN = +d.n; bag('box'); } else if (d.eq) { if (d.find) { chip = 'gear'; bag(d.eq === 'tool' ? 'craft' : 'bag'); } else equip(S.eq[d.eq]); } else if (d.i && G.GEAR[d.i]) equip(+d.i); else if (d.s) { S.sel = +d.s; bag(); } else if (d.i) { S.bar[S.sel] = +d.i; dirty = true; tone(600, .05, 'triangle', .06); bag(); }
       else if (d.o) { opt[d.o] = +d.v; dist = opt.dist; api.store(OPT, opt); pause(); }
     });
     $('gmdlg').addEventListener('change', e => { const x = e.target; if (x.dataset.t) opt[x.dataset.t] = x.checked; if (x.dataset.r) opt[x.dataset.r] = +x.value; if (opt.peace) mobs = mobs.filter(m => !m.foe); api.store(OPT, opt); });
@@ -574,12 +578,23 @@ Ladya.register('gems', function (root, api) {
     document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) hadLock = true; else if (hadLock && state === 'play') pause(); });
     document.addEventListener('visibilitychange', () => { if (document.hidden && state !== 'off') { if (state === 'play') pause(); else save(); } }); addEventListener('pagehide', () => { if (state !== 'off') save(); }); addEventListener('blur', () => { if (state === 'play') stopInput(); });
     addEventListener('wheel', e => { if (state === 'play') pickSlot(S.sel + Math.sign(e.deltaY)); }, { passive: true });
-    addEventListener('keyup', e => { keys[e.code] = false; });
+    // клавиша определяется по месту на клавиатуре, поэтому раскладка не важна; если браузер места не сообщил — по букве
+    const RU = 'йцукенгшщзфывапролдячсмить', EN = 'qwertyuiopasdfghjklzxcvbnm', codeOf = e => {
+      if (e.key === '/' || e.key === '\\' || /^(Slash|Backslash|IntlBackslash|NumpadDivide)$/.test(e.code)) return 'Slash'; if (/^Numpad[1-6]$/.test(e.code)) return 'Digit' + e.code[6];
+      if (e.code) return e.code; const k = (e.key || '').toLowerCase(), i = RU.indexOf(k), c = i >= 0 ? EN[i] : k; return /^[a-z]$/.test(c) ? 'Key' + c.toUpperCase() : /^\d$/.test(c) ? 'Digit' + c : c === ' ' ? 'Space' : e.key;
+    };
+    addEventListener('keyup', e => { keys[codeOf(e)] = false; });
     addEventListener('keydown', e => {
-      if (state === 'off' || e.ctrlKey && e.code !== 'ControlLeft' && state !== 'play') return;
-      if (state === 'pause') { if (e.code === 'Escape' || (e.code === 'KeyE' && layer.querySelector('.wide'))) { e.preventDefault(); resume(); } return; } if (state !== 'play') return;
-      if (/^(Space|Arrow|Tab)/.test(e.code) || e.ctrlKey) e.preventDefault(); if (e.repeat) return; keys[e.code] = true;
-      if (e.code === 'KeyE' || e.code === 'Tab') { chip = 'all'; bag('bag'); } else if (e.code === 'Escape' || e.code === 'KeyP') pause(); else if (/^Digit[1-6]$/.test(e.code)) pickSlot(+e.code[5] - 1); else if (e.code === 'KeyF') toggleFly();
+      const c = codeOf(e), bagKey = c === 'KeyE' || c === 'Tab' || c === 'Slash' || c === 'KeyI'; if (state === 'off' || state === 'load' || e.altKey || e.metaKey) return;
+      if (state === 'dead') { if (c === 'Enter' && !e.repeat) { e.preventDefault(); goHome(); } return; }
+      if (state === 'pause') {
+        if (e.ctrlKey) return; const wide = !!layer.querySelector('.gmbox.wide'), known = layer.querySelector('[data-a=known]'), n = /^Digit([1-6])$/.exec(c);
+        if (bagKey && c !== 'Tab') e.preventDefault(); if (e.repeat) return;
+        if (c === 'Escape' || (wide && bagKey)) { e.preventDefault(); if (known) known.click(); else resume(); } else if (wide && n) { S.sel = n[1] - 1; shown.bar = ''; bag(); } else if (!wide && c === 'KeyQ' && layer.querySelector('[data-a=exit]')) { e.preventDefault(); leave(); }
+        return;
+      }
+      if (/^(Space|Arrow|Tab|Slash|Quote)/.test(c) || e.ctrlKey) e.preventDefault(); if (e.repeat) return; keys[c] = true;
+      if (bagKey) { chip = 'all'; bag('bag'); } else if (c === 'Escape' || c === 'KeyP') pause(); else if (/^Digit[1-6]$/.test(c)) pickSlot(+c[5] - 1); else if (c === 'KeyF') toggleFly(); else if (c === 'KeyH') { opt.nohint = !opt.nohint; api.store(OPT, opt); hudT = 9; }
     });
   }
   function toggleFly() { if (!creative() || state !== 'play') return; pl.fly = !pl.fly; pl.vy = pl.fly ? 3 : 0; say(t('fly') + (pl.fly ? ' ✓' : ' ✕')); }
