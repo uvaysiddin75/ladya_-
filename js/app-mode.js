@@ -4,6 +4,12 @@
   if (!/LadyaApp\//.test(navigator.userAgent)) return;
   window.LADYA_APP = true;
   document.documentElement.classList.add('in-app');
+  // на телефоне при прокрутке остаются только вкладки, чтобы доска помещалась на экран
+  const bar = document.querySelector('.top .bar'), fit = () => document.documentElement.style.setProperty('--hh', bar.parentNode.querySelector('nav').offsetTop + 'px');
+  if (bar && window.ResizeObserver) new ResizeObserver(fit).observe(bar);
+  const put = (q, t) => { const x = document.querySelector(q); if (x) x.textContent = t; };
+  put('.hero h1', 'Все игры в одном приложении');
+  put('.hero p', 'Шахматы, шашки, головоломки и аркады. Большинство игр работает без интернета и без регистрации.');
   const A = window.LadyaAndroid; if (!A) return;
   const def = (o, k, v) => { try { Object.defineProperty(o, k, { value: v, configurable: true, writable: true }); } catch (e) { } };
 

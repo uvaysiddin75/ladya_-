@@ -1,0 +1,7 @@
+.gradle/
+build/
+local.properties
+# ключ подписи и пароли никогда не попадают в репозиторий
+*.jks
+*.keystore
+key.properties
