@@ -67,7 +67,7 @@
     if (!root) return;
     if (root.nodeType === 3) { doText(root); return; }
     if (root.nodeType !== 1) return;
-    if (/^(SCRIPT|STYLE)$/.test(root.tagName)) return;
+    if (/^(SCRIPT|STYLE)$/.test(root.tagName) || root.getAttribute('translate') === 'no') return;
     doAttrs(root);
     for (let c = root.firstChild; c; c = c.nextSibling) walk(c);
   }
@@ -76,6 +76,8 @@
     busy = true;
     try {
       for (const m of list) {
+        const host = m.target.nodeType === 1 ? m.target : m.target.parentElement;
+        if (host && host.closest('[translate="no"]')) continue;            // карты и буквы игры «Слова» не переводим
         if (m.type === 'characterData') doText(m.target);
         else if (m.type === 'attributes') doAttrs(m.target);
         else m.addedNodes.forEach(walk);

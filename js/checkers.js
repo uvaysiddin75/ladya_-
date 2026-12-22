@@ -332,7 +332,7 @@ if (typeof Ladya !== 'undefined') Ladya.register('checkers', function (root, api
       setTimeout(() => { if (my !== job || G !== g0) return; busy = false; if (m) play(m); draw(); }, G.clk ? 0 : 250);
     }, 40);
   };
-  const after = () => { draw(); if (mode === 'cpu') ai(); else if (mode === 'online' && M) lob.push({ moves: G.mv.slice(), clock: G.clk ? { w: G.clk.w, b: G.clk.b, at: Date.now() } : null }); };
+  const after = () => { draw(); if (mode === 'cpu') ai(); else if (mode === 'online' && M) lob.push({ moves: G.mv.map(p => p.join('-')), clock: G.clk ? { w: G.clk.w, b: G.clk.b, at: Date.now() } : null }); };
 
   $('kb').addEventListener('click', e => {
     const x = e.target.closest('.sq'); if (!x || !canMove()) return;
@@ -413,7 +413,8 @@ if (typeof Ladya !== 'undefined') Ladya.register('checkers', function (root, api
     const prev = games.online;
     const g = fresh(); g.clk = null; G = g; g.side = M && M.color ? M.color : 1;
     replaying = true;
-    for (const p of moves || []) {
+    for (const q of moves || []) {
+      const p = typeof q === 'string' ? q.split('-').map(Number) : q;       // в базе ход хранится строкой: вложенные массивы Firestore не принимает
       const m = X.moves(G.b, G.turn).find(x => x.path.length === p.length && x.path.every((v, k) => v === p[k]));
       if (!m) break;
       play(m);

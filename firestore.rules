@@ -48,7 +48,7 @@ service cloud.firestore {
       allow create: if request.auth != null
         && request.resource.data.a == request.auth.uid
         && request.resource.data.b == null
-        && request.resource.data.game in ['chess', 'checkers']
+        && request.resource.data.game in ['chess', 'checkers', 'nardy', 'durak']
         && get(/databases/$(database)/documents/players/$(request.auth.uid)).data.get('banned', false) == false;
       allow update: if request.auth != null
         && (request.auth.uid == resource.data.a

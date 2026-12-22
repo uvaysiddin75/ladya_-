@@ -121,7 +121,7 @@ Ladya.net = (function () {
     try { const ps = await n.user.profiles(ids.filter(Boolean)); for (const id of ids) if (id) out[id] = (ps[id] && ps[id].name) || 'Игрок'; } catch (e) { for (const id of ids) out[id] = 'Игрок'; }
     return out;
   };
-  const GAMES = { chess: 'Шахматы', checkers: 'Шашки', sudoku: 'Судоку', ships: 'Морской бой', ttt: 'Крестики-нолики' };
+  const GAMES = { chess: 'Шахматы', checkers: 'Шашки', sudoku: 'Судоку', ships: 'Морской бой', ttt: 'Крестики-нолики', nardy: 'Нарды', durak: 'Дурак', penalty: 'Пенальти' };
   // статистика игрока: players/<id> = { stats: { chess: { cpu: {w,l,d}, online: {...}, local: {...} } }, seen: [matchIds] }
   let queue = Promise.resolve();
   const toast = t => { const tt = Ladya.i18n ? Ladya.i18n.tr(t) : t; document.querySelectorAll('.toast').forEach(x => { if (x.textContent === tt) x.remove(); }); const d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.textContent = Ladya.i18n ? Ladya.i18n.tr(t) : t; document.body.appendChild(d); setTimeout(() => d.classList.add('out'), 3600); setTimeout(() => d.remove(), 4200); };
@@ -143,7 +143,7 @@ Ladya.net = (function () {
         const m = g[mode] = g[mode] || { w: 0, l: 0, d: 0 };
         m[res] = (m[res] || 0) + 1;
         if (matchId) { cur.seen.push(matchId); cur.seen = cur.seen.slice(-200); }
-        const rated = opts && opts.rated !== undefined ? opts.rated : (mode === 'online' && (game === 'chess' || game === 'checkers'));
+        const rated = opts && opts.rated !== undefined ? opts.rated : (mode === 'online' && ['chess', 'checkers', 'nardy'].includes(game));
         if (rated) {
           delta = res === 'w' ? (opts && opts.mate ? 10 : 8) : res === 'l' ? -8 : 0;
           cur.points = cur.points || {};
@@ -208,7 +208,7 @@ Ladya.net = (function () {
       const btn = (a, id, label, ghost) => `<button class="mini-btn${ghost ? ' ghost' : ''}" data-a="${a}" data-id="${esc(id)}">${label}</button>`;
       el.innerHTML = `${err ? `<p class="note">${esc(err)}</p>` : ''}
         ${wait ? `<div class="lcard"><b>Ждём друга…</b><p class="note">Отправьте ему ссылку на партию. Когда он зайдёт, игра начнётся сама.${tcl(wait)}</p><div class="lbtns"><button class="btn" data-a="invite" data-id="${esc(wait.id)}">Отправить ссылку</button>${wait.id === matchId ? '' : btn('open', wait.id, 'Открыть')}${btn('cancel', wait.id, 'Отменить', true)}</div></div>`
-          : `<button class="btn" data-a="invite-new">Пригласить друга</button><p class="note">Отправьте ссылку другу, и он сразу попадёт в вашу партию. Победа +8, мат +10, поражение −8.</p>`}
+          : `<button class="btn" data-a="invite-new">Пригласить друга</button><p class="note">Отправьте ссылку другу, и он сразу попадёт в вашу партию. ${esc(hooks.note || 'Победа +8, мат +10, поражение −8.')}</p>`}
         ${playing.length ? `<b class="lh">Идущие партии</b>${playing.map(m => row('Вы — ' + vs(m) + tcl(m), m.id === matchId ? '<small>открыта</small>' : btn('open', m.id, 'Открыть'), m.id === matchId)).join('')}` : ''}
         ${open.length ? `<b class="lh">Ждут соперника</b>${open.slice(0, 5).map(m => row(esc(nm[m.a] || 'Игрок') + tcl(m), btn('join', m.id, 'Играть'))).join('')}` : ''}
         ${done.length ? `<b class="lh">Недавние</b>${done.map(m => row('Вы — ' + vs(m), btn('open', m.id, 'Смотреть'))).join('')}` : ''}`;
@@ -293,7 +293,7 @@ Ladya.net = (function () {
           draw('Ссылка на партию скопирована. Отправьте её другу: ' + u);
           try { navigator.clipboard.writeText(u).catch(() => { }); } catch (e) { }
         }
-      } catch (err) { draw('Не получилось: ' + ((err && err.code) || 'ошибка сети')); }
+      } catch (err) { draw(err && err.code === 'permission-denied' && /^invite-new|create$/.test(a) ? 'Сервер не разрешил создать партию. Если вы владелец сайта, обновите правила Firestore из файла firestore.rules.' : 'Не получилось: ' + ((err && err.code) || 'ошибка сети')); }
     });
     const api = {
       async push(patch) { if (!n || !matchId) return; try { await n.db.doc('matches/' + matchId).update(Object.assign({ updated: Date.now() }, patch)); } catch (e) { hooks.onError && hooks.onError(e); } },
@@ -314,9 +314,9 @@ Ladya.net = (function () {
       const render = async () => {
         const nm = await names(all.map(p => p.id));
         for (const p of all) if (p.nick) nm[p.id] = String(p.nick).slice(0, 20);
-        const pt = (p, g) => (p.points && p.points[g]) || 0, tot = p => pt(p, 'chess') + pt(p, 'checkers') + pt(p, 'football');
+        const pt = (p, g) => (p.points && p.points[g]) || 0, tot = p => pt(p, 'chess') + pt(p, 'checkers') + pt(p, 'football') + pt(p, 'nardy');
         const board = (title, fn, ranks) => { const r = all.map(p => ({ p, v: fn(p) })).filter(x => x.v > 0).sort((a, b) => b.v - a.v).slice(0, 10); return `<h3>${title}</h3>` + (r.length ? `<ol class="leader">${r.map(x => `<li${x.p.id === n.me ? ' class="me"' : ''}><span><button class="plink" data-uid="${esc(x.p.id)}">${esc(nm[x.p.id] || 'Игрок')}</button>${x.p.id === n.me ? ' (вы)' : ''}${ranks ? ' · <small>' + esc(rank(x.v)) + '</small>' : ''}${Ladya.profile ? ' <small>🏆 ' + Ladya.profile.compute(x.p).cups + '</small>' : ''}</span><b>${x.v}</b></li>`).join('')}</ol>` : '<p class="note">Пока никто не набрал очков.</p>'); };
-        el.innerHTML = `<p class="note">Нажмите на имя игрока, чтобы открыть его профиль. Очки рейтинга: победа +8, победа матом +10, поражение −8, ничья 0. Считаются партии онлайн с живым соперником в шахматах и шашках и футбол против компьютера (средний и сильный уровень).</p>${board('Общий рейтинг', tot, true)}${board('Шахматы', p => pt(p, 'chess'), true)}${board('Шашки', p => pt(p, 'checkers'), true)}${board('Футбол', p => pt(p, 'football'), true)}`;
+        el.innerHTML = `<p class="note">Нажмите на имя игрока, чтобы открыть его профиль. Очки рейтинга: победа +8, победа матом +10, поражение −8, ничья 0. Считаются партии онлайн с живым соперником в шахматах, шашках и нардах и футбол против компьютера (средний и сильный уровень). В нардах победа марсом тоже +10.</p>${board('Общий рейтинг', tot, true)}${board('Шахматы', p => pt(p, 'chess'), true)}${board('Шашки', p => pt(p, 'checkers'), true)}${board('Нарды', p => pt(p, 'nardy'), true)}${board('Футбол', p => pt(p, 'football'), true)}`;
       };
       off = n.db.collection('players').onSnapshot(s => { all = s.docs.map(d => Object.assign({ id: d.id }, d.data())); render(); }, () => render());
     });

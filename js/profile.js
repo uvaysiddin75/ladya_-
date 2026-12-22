@@ -1,7 +1,7 @@
 /* Профиль игрока: звание, очки, кубки, достижения. Открывается у соперника в партии, из таблицы лидеров и на странице аккаунта. */
 Ladya.profile = (function () {
   const esc = s => Ladya.net.esc(s);
-  const GN = { chess: 'Шахматы', checkers: 'Шашки', football: 'Футбол' };
+  const GN = { chess: 'Шахматы', checkers: 'Шашки', football: 'Футбол', nardy: 'Нарды' };
   const ACH = [
     ['first', '🎯', 'Первая победа', 'Выиграйте любую партию', c => c.w >= 1],
     ['w10', '🥉', '10 побед', 'Одержите 10 побед', c => c.w >= 10],
@@ -13,6 +13,9 @@ Ladya.profile = (function () {
     ['chess10', '♞', 'Шахматист', 'Сыграйте 10 партий в шахматы', c => c.gp.chess >= 10],
     ['checkers10', '⚫', 'Шашист', 'Сыграйте 10 партий в шашки', c => c.gp.checkers >= 10],
     ['football3', '⚽', 'Футболист', 'Выиграйте 3 матча в футбол', c => c.gw.football >= 3],
+    ['nardy5', '🎲', 'Нардист', 'Выиграйте 5 партий в нарды', c => c.gw.nardy >= 5],
+    ['durak10', '🃏', 'Не дурак', 'Выиграйте 10 партий в дурака', c => c.gw.durak >= 10],
+    ['penalty5', '🧤', 'Мастер пенальти', 'Выиграйте 5 серий пенальти', c => c.gw.penalty >= 5],
     ['allround', '🎮', 'Универсал', 'Сыграйте в 5 разных игр', c => c.types >= 5],
     ['rank100', '🏅', 'Разрядник', 'Наберите 100 очков рейтинга', c => c.total >= 100],
     ['rank350', '💎', 'Мастер', 'Наберите 350 очков рейтинга', c => c.total >= 350],
@@ -34,8 +37,8 @@ Ladya.profile = (function () {
       c.gp[g] = n; if (n > 0) c.types++;
     }
     c.og = c.ow + c.ol + c.od; c.games = c.w + c.l + c.d;
-    const pt = p.points || {}; c.pts = { chess: pt.chess || 0, checkers: pt.checkers || 0, football: pt.football || 0 };
-    c.total = c.pts.chess + c.pts.checkers + c.pts.football;
+    const pt = p.points || {}; c.pts = { chess: pt.chess || 0, checkers: pt.checkers || 0, football: pt.football || 0, nardy: pt.nardy || 0 };
+    c.total = c.pts.chess + c.pts.checkers + c.pts.football + c.pts.nardy;
     c.rank = Ladya.net.rank(c.total); c.rankIdx = Ladya.net.rankIdx(c.total);
     c.cups = Math.floor(c.ow / 5) + c.rankIdx;
     c.best = (p.daily && p.daily.best) || 0; c.days = p.created ? Math.floor((Date.now() - p.created) / 864e5) : 0;
@@ -50,7 +53,7 @@ Ladya.profile = (function () {
   // полная карточка
   const card = (p, who) => {
     const c = compute(p);
-    const games = ['chess', 'checkers', 'football'].map(g => `<div class="pg"><span>${GN[g]}</span><b>${c.pts[g]}</b><small>побед: ${c.gw[g] || 0}${c.gp[g] ? ' из ' + c.gp[g] : ''}</small></div>`).join('');
+    const games = ['chess', 'checkers', 'nardy', 'football'].map(g => `<div class="pg"><span>${GN[g]}</span><b>${c.pts[g]}</b><small>побед: ${c.gw[g] || 0}${c.gp[g] ? ' из ' + c.gp[g] : ''}</small></div>`).join('');
     return `<div class="pcard">
       <div class="phead">${ava(p)}<div><h3>${esc(p.nick || 'Игрок')}${who ? ' <small>(' + who + ')</small>' : ''}</h3><span class="tag prank">${esc(c.rank)}</span>${since(p) ? ` <small class="psince">В Ладье с ${esc(since(p))}</small>` : ''}</div></div>
       <div class="ptiles"><div><b>${c.total}</b><span>Очки рейтинга</span></div><div><b>🏆 ${c.cups}</b><span>Кубки</span></div><div><b>${c.w}</b><span>Побед</span></div><div><b>${c.rate}%</b><span>Доля побед</span></div></div>

@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ладья — игры онлайн</title>
-<meta name="description" content="Ладья — бесплатные игры онлайн: шахматы, шашки, судоку, морской бой, 2048, сапёр. Играйте с друзьями по ссылке, решайте задачу дня, растите рейтинг. Русский, o'zbekcha, English.">
-<meta name="keywords" content="шахматы онлайн, шашки онлайн, играть бесплатно, судоку, морской бой, 2048, сапёр, shaxmat onlayn, shashka, o'yinlar, chess online, free games">
+<meta name="description" content="Ладья — бесплатные игры онлайн: шахматы, шашки, нарды, дурак, пенальти, судоку, морской бой, 2048, сапёр. Играйте с друзьями по ссылке, решайте задачу дня, растите рейтинг. Русский, o'zbekcha, English.">
+<meta name="keywords" content="шахматы онлайн, шашки онлайн, нарды онлайн, дурак онлайн, пенальти, футбольная викторина, играть бесплатно, судоку, морской бой, 2048, сапёр, shaxmat onlayn, shashka, o'yinlar, chess online, free games">
 <meta name="theme-color" content="#1a1238">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
@@ -205,7 +205,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .mem button.done{opacity:.55}
 .mem svg{width:100%;height:100%}
 /* режимы, лобби, тренер, аккаунт */
-.modes{display:flex;gap:6px;overflow-x:auto;padding:14px max(3vw,16px) 0;max-width:1240px;margin:0 auto;justify-content:center}
+.modes{display:flex;gap:6px;overflow-x:auto;padding:14px max(3vw,16px) 0;max-width:1240px;margin:0 auto;justify-content:safe center}
 .modes button{flex:none;min-height:44px;padding:0 18px;border-radius:999px;border:2px solid var(--line);background:var(--card);font-weight:700}
 .modes.left{justify-content:flex-start;padding:0}
 .modes button[aria-pressed=true]{background:var(--coral);border-color:var(--coral);color:#fff}
@@ -412,6 +412,29 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 @keyframes rsup{from{transform:translateY(14px);opacity:0}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.rs *,.rs{animation:none!important}}
 .an-chips .br{background:#d8f4f7;color:#0d7f8c;font-weight:800}.an-chips .bl{background:#fde0e0;color:#b32424;font-weight:800}
+/* новые игры: нарды, дурак, пенальти, викторина, слова */
+.rules summary{cursor:pointer;font-weight:700;min-height:32px}.rules ul{margin:6px 0 0;padding-left:18px;font-size:14px;color:var(--soft)}.rules li{margin-bottom:4px}
+.shr{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.shr .btn{flex:1 1 150px;width:auto;font-size:15px;min-height:44px}.shr .btn.tgb,.panel .shr .btn.tgb,.rs .shr .btn.tgb{background:#1c7fb8;color:#fff}
+.nwrap{width:min(94vw,760px,calc((100vh - 270px)*1.33));min-width:300px}#nb{display:block;width:100%;height:auto;border-radius:18px;box-shadow:0 14px 0 -4px light-dark(#e8d6c4,#0b0818);user-select:none;-webkit-user-select:none;touch-action:manipulation}#nb [data-p]:focus-visible{outline:none;stroke:#2bb8a4;stroke-width:4}
+.ndie.used{opacity:.35}.ndie.spin{animation:ndroll .55s cubic-bezier(.2,.8,.3,1.2) both}@keyframes ndroll{from{transform:translate(60px,-50px) rotate(-420deg) scale(.4)}to{transform:none}}
+.dkw{width:min(94vw,680px);background:#1f7a5c;border:8px solid var(--plum);border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:12px;--kw:clamp(50px,13vw,74px)}
+.dktop{display:flex;align-items:center;gap:12px}.dktop .pl{color:var(--ink);flex:none}.dkopp{display:flex;flex:1;padding-right:30px;overflow:hidden}.dkopp .kard{--kw:42px;flex:0 1 42px;min-width:6px;overflow:visible}
+.kard{width:var(--kw);height:calc(var(--kw)*1.42);border-radius:9px;background:#fff;color:#1a1238;border:1px solid #cbbfd9;box-shadow:0 2px 5px rgba(0,0,0,.3);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0;flex:none;line-height:1}
+.kard b{font:700 calc(var(--kw)*.36)/1 Unbounded,sans-serif}.kard i{font:normal calc(var(--kw)*.5)/1 "Segoe UI Symbol","DejaVu Sans","Noto Sans Symbols 2",serif;font-variant-emoji:text}.kard.red{color:#d3291b}
+.kback{background:repeating-linear-gradient(45deg,#4b2fb8 0 5px,#3a2196 5px 10px);border:3px solid #fff}
+.dkmid{display:flex;gap:14px;min-height:calc(var(--kw)*1.9)}.dkdeck{position:relative;width:calc(var(--kw)*1.85);flex:none}.dkdeck .kard{position:absolute;left:0;top:0}.dkdeck .ktr{left:calc(var(--kw)*.62);transform:rotate(90deg)}.dkdeck .ktr b,.dkdeck .ktr i{transform:rotate(-90deg) translateX(calc(var(--kw)*.2))}.dkdeck em{position:absolute;left:0;top:calc(var(--kw)*1.5);width:var(--kw);text-align:center;color:#fff;font:700 15px Unbounded,sans-serif}.ksuit{font-size:44px;color:#0d2b20;line-height:1;font-variant-emoji:text}.ksuit.red{color:#ffb3a8}
+.dktab{display:flex;flex-wrap:wrap;gap:10px 16px;align-content:flex-start;flex:1}.kpair{position:relative;width:calc(var(--kw)*1.2);height:calc(var(--kw)*1.65)}.kpair .kard{position:absolute;animation:pop .18s}.kpair .ktop{left:calc(var(--kw)*.22);top:calc(var(--kw)*.24);transform:rotate(7deg)}
+.dkact{display:flex;gap:10px;justify-content:center;min-height:48px}.dkhand{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;min-height:calc(var(--kw)*1.42)}.dkhand button.kard{transition:transform .12s}.dkhand .can{box-shadow:0 0 0 3px var(--lemon),0 4px 8px rgba(0,0,0,.35)}.dkhand .can:hover{transform:translateY(-6px)}.dkhand .no{filter:brightness(.72)}.shake{animation:shk .3s}@keyframes shk{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.pnw{position:relative;width:min(94vw,760px)}.pnw canvas{display:block;width:100%;height:auto;border-radius:14px;border:6px solid var(--plum);touch-action:none;cursor:crosshair}
+.pndots>div{display:flex;align-items:center;gap:10px;min-height:34px;font-weight:600;font-size:14px}.pndots span{flex:1}.pndots p{display:flex;gap:4px;margin:0}.pndots i{width:22px;height:22px;border-radius:50%;background:var(--tint);font:700 13px/22px Manrope,sans-serif;text-align:center;color:#fff}.pndots i.g{background:#1d8a5f}.pndots i.m{background:#d3291b}.pndots b{font:700 20px Unbounded,sans-serif;min-width:1.2em;text-align:right}
+.qzw{width:min(94vw,680px);background:var(--card);border:1px solid var(--line);border-radius:22px;padding:clamp(16px,3vw,28px);display:flex;flex-direction:column;gap:18px;min-height:380px}.qzw h2{font-size:clamp(20px,3vw,27px);line-height:1.25}.qzbar{height:8px;border-radius:8px;background:var(--tint);overflow:hidden}.qzbar i{display:block;height:100%;background:#2bb8a4;transition:width .25s linear}.qzbar i.low{background:var(--coral)}
+.qzo{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:520px){.qzo{grid-template-columns:1fr}}.qzo button{min-height:58px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font-weight:700;padding:8px 12px}.qzo button:not(:disabled):hover{border-color:var(--coral)}.qzo .ok{background:#1d8a5f;border-color:#1d8a5f;color:#fff}.qzo .bad{background:#d3291b;border-color:#d3291b;color:#fff}.qzo .dim{opacity:.5}
+.qzstart{margin:auto;display:flex;flex-direction:column;align-items:center;text-align:center;gap:16px}.qzstart>b{font:700 60px/1 Unbounded,sans-serif}.qzlog{display:flex;gap:5px}.qzlog i{width:20px;height:20px;border-radius:5px}.qzlog .g{background:#1d8a5f}.qzlog .m{background:#d3291b}
+.wdw{width:min(96vw,520px);display:flex;flex-direction:column;align-items:center;gap:12px}.wdg{display:grid;gap:6px;width:min(72vw,300px)}.wdr{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.wdr span{aspect-ratio:1;display:grid;place-items:center;border:2px solid var(--line);border-radius:9px;background:var(--card);font:700 clamp(18px,5.6vw,25px)/1 Unbounded,sans-serif}.wdr .f{border-color:var(--ink)}
+.wdr .g,.wdk .g,.wdl.g{background:#1d8a5f;border-color:#1d8a5f;color:#fff}.wdr .y,.wdk .y,.wdl.y{background:#f2b71f;border-color:#f2b71f;color:#1a1238}.wdr .n,.wdk .n,.wdl.n{background:#8b84a3;border-color:#8b84a3;color:#fff}.wdr .flip{animation:wdf .4s both}@keyframes wdf{from{transform:rotateX(90deg)}to{transform:none}}
+.wdm{margin:0;font-weight:700;min-height:1.5em;text-align:center}.wdk{width:100%;display:flex;flex-direction:column;gap:6px}.wdk div{display:flex;gap:4px;justify-content:center}.wdk button{flex:1 1 0;max-width:46px;min-height:50px;border:0;border-radius:8px;background:var(--tint);color:var(--ink);font-weight:700;font-size:16px;padding:0;touch-action:manipulation}.wdk .wide{flex:1.5;max-width:66px;font-size:19px;background:var(--ink);color:var(--bg)}.wdl{display:inline-block;width:16px;height:16px;border-radius:4px;vertical-align:-3px;margin-right:4px}.wdans{font:700 26px Unbounded,sans-serif;text-align:center;margin:4px 0;letter-spacing:2px}
+@media (max-width:560px){.wdg{width:min(56vw,210px);gap:5px}.wdr{gap:5px}.wdk button{min-height:46px}.wdk div{gap:3px}}
+@media (prefers-reduced-motion:reduce){.ndie.spin,.wdr .flip,.kpair .kard,.shake{animation:none}}
 </style>
 </head>
 <body>
@@ -451,7 +474,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
   <div><b>Аккаунт и друзья</b><p>Играйте в шахматы и шашки с другом онлайн. Победы попадают в ваш аккаунт и таблицу лучших.</p></div>
   <div><b>Тренер с голосом</b><p>Тренер покажет и расскажет, как ходит каждая фигура, а потом даст попробовать самому.</p></div>
 </div></section>
-<section class="band seo"><div class="wrap"><h2>Играть в шахматы и шашки онлайн бесплатно</h2><p>Ладья — это игровой портал, где можно сыграть в шахматы и шашки с компьютером или с другом по ссылке, решить шахматную задачу дня, поднять рейтинг Эло и отдохнуть за судоку, 2048, сапёром, морским боем, змейкой и блоками. Всё работает прямо в браузере, без установки и без оплаты. Сайт доступен на русском, узбекском (o'zbekcha) и английском языках.</p></div></section>
+<section class="band seo"><div class="wrap"><h2>Играть в шахматы и шашки онлайн бесплатно</h2><p>Ладья — это игровой портал, где можно сыграть в шахматы и шашки с компьютером или с другом по ссылке, решить шахматную задачу дня, поднять рейтинг Эло и сыграть в нарды, дурака и пенальти, пройти футбольную викторину, угадать слово дня и отдохнуть за судоку, 2048, сапёром, морским боем, змейкой и блоками. Всё работает прямо в браузере, без установки и без оплаты. Сайт доступен на русском, узбекском (o'zbekcha) и английском языках.</p></div></section>
 <section class="band author" id="author"><div class="wrap">
   <div><span class="alabel">Автор проекта</span><b class="aname">UVAYSIDDIN VAFOYEV</b></div>
   <div class="alinks"><button class="btn alt" id="pwa" hidden>Установить на телефон</button><a class="btn alt" href="https://t.me/EFUTBAL_STARTUVA10" target="_blank" rel="noopener">Telegram: @EFUTBAL_STARTUVA10</a><a class="btn main" href="https://t.me/EFOOTBALSTART" target="_blank" rel="noopener">Канал: @EFOOTBALSTART</a><button class="btn alt" id="donate" type="button">Поддержать автора</button><button class="btn alt" id="share" type="button">Поделиться ссылкой</button></div>
@@ -525,6 +548,15 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 <script src="js/more.js"></script>
 <script src="js/football.js"></script>
 <script src="js/daily.js"></script>
+<script src="js/sfx.js"></script>
+<script src="js/nardy-core.js"></script>
+<script src="js/nardy.js"></script>
+<script src="js/durak-core.js"></script>
+<script src="js/durak.js"></script>
+<script src="js/penalty.js"></script>
+<script src="js/quiz.js"></script>
+<script src="js/words-data.js"></script>
+<script src="js/words.js"></script>
 <script src="js/pwa.js"></script>
 <script>Ladya.boot();</script>
 </body>
