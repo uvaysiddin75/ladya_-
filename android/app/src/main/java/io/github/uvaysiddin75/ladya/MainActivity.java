@@ -9,6 +9,7 @@ import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.speech.tts.TextToSpeech;
 import android.view.View;
 import android.view.ViewGroup;
@@ -46,6 +47,8 @@ public class MainActivity extends Activity {
     private static final String HOST = "uvaysiddin75.github.io";
     private static final String BASE = "/ladya_-/";
     private static final String HOME = "https://" + HOST + BASE;
+
+    private static long lastGone;
 
     private FrameLayout root;
     private WebView web;
@@ -148,7 +151,12 @@ public class MainActivity extends Activity {
             root.removeView(v);
             v.destroy();
             web = null;
-            recreate();
+            long now = SystemClock.elapsedRealtime();
+            if (lastGone != 0 && now - lastGone < 30000) {      // падает подряд: дело в самом WebView
+                Toast.makeText(MainActivity.this, R.string.no_webview, Toast.LENGTH_LONG).show();
+                finish();
+            } else recreate();
+            lastGone = now;
             return true;
         }
     }
