@@ -1,4 +1,4 @@
-/* Викторина про футбол: 10 случайных вопросов, 20 секунд на каждый.
+/* Викторина про футбол: три уровня, в одном тесте 15 случайных вопросов, потом итог и разбор ошибок.
    Вопрос: [русский, узбекский, английский, [верный ответ, ещё три]]. Ответ: одна строка на всех языках, 'ru|латиница' или 'ru|uz|en'.
    Продолжение списка — в quiz-more.js. В вопросах указан год, чтобы ответы не устаревали. */
 Ladya.quizData = [
@@ -66,50 +66,108 @@ Ladya.quizData = [
   ['Что такое ВАР?', 'VAR nima?', 'What is VAR?', ['Видеопомощник судьи|Videoyordamchi hakam|Video assistant referee', 'Схема игры|O\'yin sxemasi|A formation', 'Вид штрафного удара|Jarima zarbasi turi|A type of free kick', 'Кубок Африки|Afrika kubogi|African cup']]
 ];
 
+// Уровни: номера лёгких и сложных вопросов (номер — место в общем списке вместе с quiz-more.js, счёт с нуля). Остальные — средние.
+Ladya.quizLevels = (function () {
+  const nums = s => s.split(' ').flatMap(p => { const [a, b] = p.split('-').map(Number); return Array.from({ length: (b || a) - a + 1 }, (_, k) => a + k); });
+  return {
+    easy: nums('0 2 3 5 8-10 13 19 20 23 26 27 34 36 38 47 48 50 51 53-56 58 60 61 76 77 92 122 123 149-151 153-156 169 170 176 182 183 191-196 199 202-206 211 231-237 239-241 243-247 249 252 254 257 265'),
+    hard: nums('22 41 44 57 59 62-65 68 70 72 78-88 93-98 106 107 109-111 124 126-128 130 131 133 139-143 146 157-159 161 163-165 167 168 172 177-181 185-190 209 213-217 220-222 225 229 230 238 242 253 258 267 268')
+  };
+})();
+
 Ladya.register('quiz', function (root, api) {
-  const Q = Ladya.quizData, S = Ladya.sfx, T = Ladya.t3, N = 10, SEC = 20, BEST = 'ladya-quiz-best', LAST = 'ladya-quiz-last';
+  const Q = Ladya.quizData, S = Ladya.sfx, T = Ladya.t3, N = 15, PASS = 10, BEST = 'ladya-quiz-best15', LAST = 'ladya-quiz-seen', TAP = 300;
+  const LV = [
+    { id: 'easy', sec: 25, ic: '🟢', n: () => T('Лёгкий', 'Oson', 'Easy'), d: () => T('Известные игроки, клубы и правила', 'Mashhur futbolchilar, klublar va qoidalar', 'Famous players, clubs and rules') },
+    { id: 'mid', sec: 20, ic: '🟡', n: () => T('Средний', 'O\'rtacha', 'Medium'), d: () => T('Для тех, кто следит за футболом', 'Futbolni kuzatib boradiganlar uchun', 'For those who follow football') },
+    { id: 'hard', sec: 15, ic: '🔴', n: () => T('Сложный', 'Qiyin', 'Hard'), d: () => T('История и редкие факты для знатоков', 'Bilimdonlar uchun tarix va kam ma\'lum faktlar', 'History and rare facts for experts') }
+  ];
+  const pool = LV.map(l => Q.map((_, k) => k).filter(k => { const e = Ladya.quizLevels.easy.includes(k), h = Ladya.quizLevels.hard.includes(k); return l.id === 'easy' ? e : l.id === 'hard' ? h : !e && !h; }));
   root.innerHTML = `<div class="qzw" id="qz"></div>
   <div class="panel"><div class="status" id="qs" role="status"></div><div class="score"><div><b id="qa">0</b><span>Верных</span></div><div><b id="qb">0</b><span>Рекорд</span></div></div>
-  <button class="btn" id="qn">Новая викторина</button><p class="note">Десять случайных вопросов об игроках, клубах и чемпионатах. На каждый вопрос 20 секунд. Вопросы не повторяются, пока вы не ответите на все.</p></div>`;
+  <button type="button" class="btn" id="qn"></button><p class="note" id="qi"></p></div>`;
   const $ = id => root.querySelector('#' + id), esc = s => Ladya.net.esc(s);
   const ans = a => { const p = a.split('|'); return p.length === 1 ? a : p.length === 2 ? T(p[0], p[1], p[1]) : T(p[0], p[1], p[2]); };
   const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  let set = null, i = 0, good = 0, picked = null, left = SEC, tm = 0, log = [], vis = false;
-  const text = () => T(`⚽ Футбольная викторина в «Ладье»: ${good} из ${N}\n${log.map(x => x ? '🟩' : '🟥').join('')}\nСможешь лучше?`, `⚽ «Ladya» futbol viktorinasi: ${N} tadan ${good} ta\n${log.map(x => x ? '🟩' : '🟥').join('')}\nMendan o'ta olasanmi?`, `⚽ Football quiz on Ladya: ${good} out of ${N}\n${log.map(x => x ? '🟩' : '🟥').join('')}\nCan you beat me?`);
-  const best = () => api.load(BEST) || 0;
+  // set — вопросы текущего теста (null: выбор уровня), log — что ответил игрок: номер варианта или -1, если вышло время
+  let set = null, lv = 0, i = 0, good = 0, picked = null, left = 0, log = [], vis = false, asking = false, at = 0;
+  const running = () => !!set && i < N;
+  const right = j => log[j] >= 0 && set[j].o[log[j]] === set[j].q[3][0];
+  const squares = () => log.map((_, j) => right(j) ? '🟩' : '🟥').join('');
+  const text = () => T(`⚽ Футбольная викторина в «Ладье», уровень «${LV[lv].n()}»: ${good} из ${N}\n${squares()}\nСможешь лучше?`, `⚽ «Ladya» futbol viktorinasi, «${LV[lv].n()}» daraja: ${N} tadan ${good} ta\n${squares()}\nMendan o'ta olasanmi?`, `⚽ Football quiz on Ladya, ${LV[lv].n()} level: ${good} out of ${N}\n${squares()}\nCan you beat me?`);
+  const bests = () => api.load(BEST) || {};
+  const best = k => bests()[LV[k].id] || 0;
+  const levels = () => `<div class="qzl">${LV.map((l, k) => `<button type="button" data-go="${k}"><i aria-hidden="true">${l.ic}</i><span><b>${l.n()}</b><small>${l.d()}</small><small>${T(`${l.sec} секунд на вопрос`, `Har savolga ${l.sec} soniya`, `${l.sec} seconds per question`)}</small></span><em>${best(k) ? `${best(k) >= PASS ? '✓ ' : ''}${best(k)}/${N}` : '▶'}</em></button>`).join('')}</div>`;
   const draw = () => {
-    $('qa').textContent = good; $('qb').textContent = best();
-    if (!set) { $('qs').textContent = ''; $('qz').innerHTML = `<div class="qzstart"><b aria-hidden="true">⚽</b><h2>${T('Насколько хорошо вы знаете футбол?', 'Futbolni qanchalik yaxshi bilasiz?', 'How well do you know football?')}</h2><button class="btn main" data-go="1">Начать викторину</button></div>`; return; }
-    if (i >= N) { $('qs').textContent = T(`Итог: ${good} из ${N}`, `Natija: ${N} tadan ${good} ta`, `Result: ${good} out of ${N}`); $('qz').innerHTML = `<div class="qzstart"><b>${good}/${N}</b><div class="qzlog">${log.map(x => `<i class="${x ? 'g' : 'm'}"></i>`).join('')}</div><div id="qsh"></div><button class="btn main" data-go="1">Ещё раз</button></div>`; Ladya.share.buttons($('qsh'), 'quiz', text); return; }
-    const { q, o } = set[i];
-    $('qs').textContent = T(`Вопрос ${i + 1} из ${N}`, `${i + 1}-savol, jami ${N} ta`, `Question ${i + 1} of ${N}`);
-    $('qz').innerHTML = `<div class="qzbar"><i id="qt" style="width:${left / SEC * 100}%"></i></div><h2>${esc(T(q[0], q[1], q[2]))}</h2><div class="qzo">${o.map((a, k) => `<button data-k="${k}" class="${picked === null ? '' : a === q[3][0] ? 'ok' : k === picked ? 'bad' : 'dim'}"${picked === null ? '' : ' disabled'}>${esc(ans(a))}</button>`).join('')}</div>${picked === null ? '' : `<button class="btn main" data-next="1">${i === N - 1 ? 'Показать результат' : 'Дальше'}</button>`}`;
+    const view = root.closest('.view'); if (view) view.classList.toggle('qz-on', running());
+    $('qa').textContent = good; $('qb').textContent = best(lv);
+    $('qn').textContent = running() ? T('Закончить тест', 'Testni tugatish', 'Quit the test') : T('Выбрать уровень', 'Darajani tanlash', 'Choose a level');
+    $('qn').hidden = !set;
+    $('qi').textContent = T(`В одном тесте ${N} вопросов. Уровень пройден, если верных ответов ${PASS} или больше. На компьютере можно отвечать клавишами 1–4, а дальше идти клавишей Enter.`, `Bitta testda ${N} ta savol bor. ${PASS} ta yoki undan ko'p to'g'ri javob bersangiz, daraja o'tiladi. Kompyuterda 1–4 tugmalari bilan javob berib, Enter bilan davom etish mumkin.`, `One test has ${N} questions. You pass a level with ${PASS} or more correct answers. On a computer you can answer with keys 1–4 and go on with Enter.`);
+    if (!set) {
+      $('qs').textContent = T('Выберите уровень', 'Darajani tanlang', 'Choose a level');
+      $('qz').innerHTML = `<div class="qzhead"><h2>${T('Насколько хорошо вы знаете футбол?', 'Futbolni qanchalik yaxshi bilasiz?', 'How well do you know football?')}</h2><p>${T(`Выберите уровень. В тесте ${N} вопросов.`, `Darajani tanlang. Testda ${N} ta savol bor.`, `Choose a level. The test has ${N} questions.`)}</p></div>${levels()}`;
+      return;
+    }
+    if (i >= N) {
+      const miss = log.map((_, j) => j).filter(j => !right(j));
+      $('qs').textContent = T(`Итог: ${good} из ${N}`, `Natija: ${N} tadan ${good} ta`, `Result: ${good} out of ${N}`);
+      $('qz').innerHTML = `<div class="qzstart"><b>${good}/${N}</b><p>${LV[lv].ic} ${LV[lv].n()}: ${good >= PASS ? T('уровень пройден', 'daraja o\'tildi', 'level passed') : T(`для прохождения нужно ${PASS}`, `o'tish uchun ${PASS} ta kerak`, `you need ${PASS} to pass`)}</p><div class="qzlog">${log.map((_, j) => `<i class="${right(j) ? 'g' : 'm'}"></i>`).join('')}</div><button type="button" class="btn main" data-go="${lv}">${T('Ещё раз', 'Yana bir bor', 'Again')}</button><div id="qsh"></div></div>${miss.length ? `<details class="qzm"><summary>${T('Разбор ошибок', 'Xatolar tahlili', 'Review mistakes')} (${miss.length})</summary><ol>${miss.map(j => `<li value="${j + 1}">${esc(T(set[j].q[0], set[j].q[1], set[j].q[2]))}<b>✓ ${esc(ans(set[j].q[3][0]))}</b><s>${log[j] < 0 ? '' : esc(ans(set[j].o[log[j]]))}</s></li>`).join('')}</ol></details>` : ''}<h3>${T('Другой уровень', 'Boshqa daraja', 'Another level')}</h3>${levels()}`;
+      Ladya.share.buttons($('qsh'), 'quiz', text); return;
+    }
+    const { q, o } = set[i], done = picked !== null;
+    $('qs').textContent = picked === -1 ? T('Время вышло', 'Vaqt tugadi', 'Time ran out') : T(`Вопрос ${i + 1} из ${N}`, `${i + 1}-savol, jami ${N} ta`, `Question ${i + 1} of ${N}`);
+    $('qz').innerHTML = `<div class="qztop"><b>${i + 1}/${N}</b><span>${LV[lv].ic} ${LV[lv].n()}</span><button type="button" data-quit="1" aria-label="${T('Закончить тест', 'Testni tugatish', 'Quit the test')}">✕</button></div><div class="qzbar"><i id="qt" style="width:${Math.max(0, left / LV[lv].sec * 100)}%"></i></div><h2>${esc(T(q[0], q[1], q[2]))}</h2><div class="qzo">${o.map((a, k) => `<button type="button" data-k="${k}" class="${!done ? '' : a === q[3][0] ? 'ok' : k === picked ? 'bad' : 'dim'}"${done ? ' disabled' : ''}>${esc(ans(a))}</button>`).join('')}</div><button type="button" class="btn main qznext" data-next="1"${done ? '' : ' disabled'}>${!done ? T('Выберите ответ', 'Javobni tanlang', 'Choose an answer') : i === N - 1 ? T('Показать результат', 'Natijani ko\'rsatish', 'Show result') : T('Дальше', 'Keyingi', 'Next')}</button>`;
   };
+  // карточка теста целиком под шапкой сайта: на телефоне кнопка «Дальше» не уходит за край экрана
+  const toTop = () => { const h = document.querySelector('.top'), pos = h ? getComputedStyle(h).position : '', gap = pos === 'sticky' || pos === 'fixed' ? h.offsetHeight : 0; scrollTo(0, Math.max(0, $('qz').getBoundingClientRect().top + scrollY - gap - 8)); };
   const pick = k => {
-    if (picked !== null || !set || i >= N) return;
-    picked = k; const ok = k >= 0 && set[i].o[k] === set[i].q[3][0]; log.push(ok); if (ok) { good++; S.good(); } else S.bad();
-    draw(); if (k < 0) $('qs').textContent = 'Время вышло'; const b = root.querySelector('[data-next]'); if (b) b.focus({ preventScroll: true });
+    if (picked !== null || !running() || (k >= 0 && Date.now() - at < TAP)) return;
+    picked = k; at = Date.now(); log.push(k); if (right(i)) { good++; S.good(); } else S.bad();
+    draw(); const b = root.querySelector('[data-next]'); if (b) { b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'nearest' }); }
+  };
+  const finish = () => {
+    const rec = good > best(lv); if (rec) api.store(BEST, Object.assign(bests(), { [LV[lv].id]: good }));
+    draw(); toTop();
+    const pass = good >= PASS, k = lv, up = pass && k < LV.length - 1, again = { label: T('Ещё раз', 'Yana bir bor', 'Again'), primary: !up, fn: () => start(k) };
+    Ladya.result.show({
+      kind: pass ? 'win' : 'info', title: good === N ? T('Вы эксперт!', 'Siz ekspertsiz!', 'You are an expert!') : pass ? T('Уровень пройден!', 'Daraja o\'tildi!', 'Level passed!') : good >= 6 ? T('Неплохо!', 'Yomon emas!', 'Not bad!') : T('Есть куда расти', 'Hali o\'sish mumkin', 'Room to grow'),
+      sub: LV[k].n() + (rec ? '. ' + T('Новый рекорд!', 'Yangi rekord!', 'New record!') : ''), stats: [['Верных', good + '/' + N], ['Рекорд', best(k) + '/' + N]], extra: el => Ladya.share.buttons(el, 'quiz', text),
+      buttons: (up ? [{ label: T('Следующий уровень', 'Keyingi daraja', 'Next level'), primary: true, fn: () => start(k + 1) }] : []).concat(again)
+    });
   };
   const next = () => {
-    i++; picked = null; left = SEC;
-    if (i >= N) { const rec = good > best(); if (rec) api.store(BEST, good); draw(); const g0 = good; Ladya.result.show({ kind: g0 >= 7 ? 'win' : 'info', title: rec ? 'Новый рекорд!' : g0 >= 9 ? 'Вы эксперт!' : g0 >= 7 ? 'Отличный результат!' : g0 >= 4 ? 'Неплохо!' : 'Есть куда расти', sub: '', stats: [['Верных', g0 + '/' + N], ['Рекорд', best()]], extra: el => Ladya.share.buttons(el, 'quiz', text), buttons: [{ label: 'Ещё раз', primary: true, fn: start }] }); return; }
-    draw();
+    if (picked === null || !running() || Date.now() - at < TAP) return;
+    i++; picked = null; left = LV[lv].sec; at = Date.now();
+    if (i >= N) finish(); else { draw(); toTop(); }
   };
-  // вопрос не повторяется, пока игрок не увидит все; в одной игре не больше двух вопросов на одну тему
+  // вопрос не повторяется, пока игрок не увидит все на этом уровне; в одном тесте не больше двух вопросов на одну тему
   const choose = () => {
-    let seen = (api.load(LAST) || []).filter(k => k < Q.length), out = [];
-    const take = cap => { const cnt = {}; out.forEach(k => { const t = Q[k][4]; if (t) cnt[t] = (cnt[t] || 0) + 1; }); for (const k of shuffle(Q.map((_, j) => j))) { if (out.length >= N) break; if (seen.includes(k) || out.includes(k)) continue; const t = Q[k][4]; if (t && (cnt[t] || 0) >= cap) continue; if (t) cnt[t] = (cnt[t] || 0) + 1; out.push(k); } };
+    const all = api.load(LAST) || {}, id = LV[lv].id, ks = pool[lv], out = [];
+    let seen = (all[id] || []).filter(k => ks.includes(k));
+    const take = cap => { const cnt = {}; out.forEach(k => { const t = Q[k][4]; if (t) cnt[t] = (cnt[t] || 0) + 1; }); for (const k of shuffle(ks)) { if (out.length >= N) break; if (seen.includes(k) || out.includes(k)) continue; const t = Q[k][4]; if (t && (cnt[t] || 0) >= cap) continue; if (t) cnt[t] = (cnt[t] || 0) + 1; out.push(k); } };
     take(2); take(N);
-    if (out.length < N) { seen = seen.slice(-3 * N); take(2); take(N); }              // все вопросы пройдены: начинаем новый круг
-    api.store(LAST, seen.concat(out)); return shuffle(out);
+    if (out.length < N) { seen = seen.slice(-N); take(2); take(N); }              // все вопросы пройдены: начинаем новый круг
+    all[id] = seen.concat(out); api.store(LAST, all); return shuffle(out);
   };
-  const start = () => {
-    const pickd = choose();
-    set = pickd.map(k => ({ q: Q[k], o: shuffle([Q[k][3][0]].concat(shuffle(Q[k][3].slice(1)).slice(0, 3))) })); i = 0; good = 0; log = []; picked = null; left = SEC; draw();
+  const start = k => {
+    lv = k; set = choose().map(n => ({ q: Q[n], o: shuffle([Q[n][3][0]].concat(shuffle(Q[n][3].slice(1)).slice(0, 3))) }));
+    i = 0; good = 0; log = []; picked = null; left = LV[lv].sec; at = Date.now(); draw(); toTop();
   };
-  root.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.go) start(); else if (b.dataset.next) next(); else if (b.dataset.k !== undefined) pick(+b.dataset.k); });
-  $('qn').onclick = start;
-  tm = setInterval(() => { if (!vis || document.hidden || !set || i >= N || picked !== null) return; left -= .25; const b = $('qt'); if (b) { b.style.width = Math.max(0, left / SEC * 100) + '%'; b.classList.toggle('low', left < 6); } if (left <= 0) pick(-1); }, 250);
+  const menu = () => { set = null; good = 0; log = []; picked = null; draw(); toTop(); };
+  const quit = async () => {
+    if (!running()) { menu(); return; }
+    if (asking) return;
+    asking = true;                                                                // пока открыт вопрос, время стоит
+    const yes = await Ladya.result.ask({ title: T('Закончить тест?', 'Testni tugatasizmi?', 'Quit the test?'), text: T('Ответы этого теста не сохранятся.', 'Bu testdagi javoblar saqlanmaydi.', 'Your answers in this test will not be saved.'), ok: T('Да, закончить', 'Ha, tugatish', 'Yes, quit'), cancel: T('Нет, продолжить', 'Yo\'q, davom etish', 'No, keep going') });
+    asking = false; if (yes) menu();
+  };
+  root.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; if (b.dataset.go !== undefined) start(+b.dataset.go); else if (b.dataset.quit || b.id === 'qn') quit(); else if (b.dataset.next) next(); else if (b.dataset.k !== undefined) pick(+b.dataset.k); });
+  document.addEventListener('keydown', e => {
+    if (!vis || !running() || e.repeat || e.ctrlKey || e.altKey || e.metaKey || document.querySelector('.rs') || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    if (/^[1-4]$/.test(e.key)) { e.preventDefault(); pick(+e.key - 1); } else if (e.key === 'Enter' && picked !== null && !e.target.closest('button,a')) { e.preventDefault(); next(); }
+  });
+  setInterval(() => { if (!vis || document.hidden || asking || !running() || picked !== null) return; left -= .25; const b = $('qt'); if (b) { b.style.width = Math.max(0, left / LV[lv].sec * 100) + '%'; b.classList.toggle('low', left < 6); } if (left <= 0) pick(-1); }, 250);
   if (Ladya.i18n) Ladya.i18n.onChange(draw);
   draw();
   return { show() { vis = true; }, hide() { vis = false; } };
