@@ -20,6 +20,7 @@
 <meta name="claude:search" content="Ладья — портал браузерных игр с каталогом, категориями, поиском и отдельной вкладкой для каждой игры. Восемь рабочих игр: шахматы и шашки с компьютером, с другом онлайн или вдвоём, с тренером, который озвучивает правила, судоку, морской бой, падающие блоки, змейка, крестики-нолики и игра на память. Яркий дизайн: коралловый баннер с нарисованными шахматными фигурами, тёмно-сливовая шапка и карточки с иллюстрациями. Игроки создают свой аккаунт с ником и настройками: звук, цвет доски, сложность. Похоже на каталоги онлайн-игр и игровые порталы.">
 <link href="fonts/fonts.css" rel="stylesheet">
 <link rel="stylesheet" href="js/gems.css">
+<script>try{var u=JSON.parse(localStorage.getItem('ladya-ui'));if(u&&u.theme)document.documentElement.dataset.theme=u.theme}catch(e){}</script>
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#fff8f1,#140f29);--ink:light-dark(#1a1238,#f5efff);--soft:light-dark(#5b5275,#b9aed6);
@@ -374,7 +375,10 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .dcard b{font-size:1.25rem;letter-spacing:.06em}.dcard span{opacity:.75;font-size:.85rem}
 .dbtn{display:flex;gap:8px;flex-wrap:wrap}
 .langsw{display:inline-flex;gap:2px;background:#ffffff1f;border-radius:999px;padding:3px;margin-left:8px;flex:none}
-.langsw button{border:0;background:transparent;color:#fff;font:700 .72rem Manrope,sans-serif;padding:5px 8px;border-radius:999px;cursor:pointer}
+.langsw button{border:0;background:transparent;color:#fff;font:700 .8rem Manrope,sans-serif;min-width:40px;min-height:38px;padding:0 8px;border-radius:999px;cursor:pointer}
+.gearb{width:44px;height:44px;flex:none;display:grid;place-items:center;border:0;border-radius:50%;background:#2c2252;color:#fff}.gearb svg{width:24px;height:24px}.gearb:hover{background:#4b3a86}.nobg #bg{display:none}
+.sset{max-width:min(520px,94vw)}.sx{width:46px;height:46px;border:0;border-radius:14px;background:#fff0e6;color:#1a1238;font-size:18px}.sseg{display:flex;flex-wrap:wrap;gap:6px}.sseg button{flex:1 1 auto;min-height:46px;padding:0 10px;border:2px solid #e8dccb;border-radius:12px;background:#fff;color:#1a1238;font-weight:700;font-size:15px}.sseg [aria-pressed=true]{background:#1a1238;border-color:#1a1238;color:#fff}@media(max-width:560px){.sseg button:first-child:nth-last-child(4),.sseg button:first-child:nth-last-child(4)~button{flex-basis:40%}}.sdlg .slab{margin:0 0 6px}.sset .opts input{width:22px;height:22px;flex:none;accent-color:#ff5a36}
+.btn:active:not(:disabled),.gearb:active,.sseg button:active{transform:scale(.97)}
 .langsw button.on{background:#ffd84a;color:#1a1238}
 .gbox .langsw{background:#1a12381a;margin:0 0 10px auto;display:flex;width:max-content}
 .gbox .langsw button{color:#1a1238}.gbox .langsw button.on{background:#1a1238;color:#fff}
@@ -464,6 +468,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
     <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input id="q" type="search" placeholder="Найти игру" aria-label="Поиск игр" autocomplete="off"></label>
     <a class="me-chip" id="mechip" href="#account"><span>Войти</span></a>
     <div class="langsw" role="group" aria-label="Language"><button type="button" data-l="ru">RU</button><button type="button" data-l="uz">UZ</button><button type="button" data-l="en">EN</button></div>
+    <button type="button" class="gearb" id="gear" aria-label="Настройки" translate="no"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4v8M24 36v8M4 24h8M36 24h8M9.9 9.9l5.6 5.6M32.5 32.5l5.6 5.6M9.9 38.1l5.6-5.6M32.5 15.5l5.6-5.6" stroke="currentColor" stroke-width="7" stroke-linecap="round"/><circle cx="24" cy="24" r="10.5" fill="none" stroke="currentColor" stroke-width="7"/></svg></button>
   </div>
   <nav id="tabs" aria-label="Вкладки игр"></nav>
 </header>
@@ -573,6 +578,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 <script src="js/daily.js"></script>
 <script src="js/sfx.js"></script>
 <script src="js/rewards.js"></script>
+<script src="js/settings.js"></script>
 <script src="js/nardy-core.js"></script>
 <script src="js/nardy.js"></script>
 <script src="js/durak-core.js"></script>

@@ -4,7 +4,8 @@ Ladya.register('gems', function (root, api) {
   const G = window.GemCore, { B, I, D, CS, H, SEA } = G, A = Ladya.gemsArt, L = Ladya.gemsText, t = L.t, nm = L.name;
   const KEY = { adv: 'ladya-gems-adv', work: 'ladya-gems-work' }, OPT = 'ladya-gems-opt';
   const TOUCH = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 1 && !matchMedia('(pointer: fine)').matches;
-  const opt = Object.assign({ dist: TOUCH ? 4 : 6, sens: 1, step: TOUCH, sound: true, peace: false }, api.load(OPT) || {});
+  const DEF = { dist: TOUCH ? 4 : 6, sens: 1, step: TOUCH, sound: true, vol: 1, peace: false, inv: false, tapdig: false, size: 1, left: false, vib: true, fov: 1, bob: true, fps: false, nohint: false, day: false, map: null };
+  const opt = Object.assign({}, DEF, api.load(OPT) || {}), saveOpt = () => api.store(OPT, opt);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k, sst = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
   const rgb = h => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
   const SPEED = [1, 2, 3.2, 4.8, 7], DAY = 660, SLOTS = 6;
@@ -12,9 +13,20 @@ Ladya.register('gems', function (root, api) {
   /* ================= стартовый экран ================= */
   root.setAttribute('translate', 'no'); root.classList.add('gmroot');
   let armed = null;
-  // клавиши: на русском показываем и русскую букву с той же кнопки
+  const GEAR = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4v8M24 36v8M4 24h8M36 24h8M9.9 9.9l5.6 5.6M32.5 32.5l5.6 5.6M9.9 38.1l5.6-5.6M32.5 15.5l5.6-5.6" stroke="currentColor" stroke-width="7" stroke-linecap="round"/><circle cx="24" cy="24" r="10.5" fill="none" stroke="currentColor" stroke-width="7"/></svg>';
+  // действия и клавиши: их можно менять в настройках. Клавиша определяется по месту на клавиатуре, поэтому раскладка не важна
+  const MAP = { fwd: 'KeyW', left: 'KeyA', back: 'KeyS', right: 'KeyD', jump: 'Space', run: 'ShiftLeft', down: 'KeyC', bag: 'KeyE', fly: 'KeyF', set: 'KeyO', hide: 'KeyH' };
+  const MORE = { ArrowUp: 'fwd', ArrowDown: 'back', ArrowLeft: 'left', ArrowRight: 'right', ShiftRight: 'run', Tab: 'bag', Slash: 'bag', KeyI: 'bag' };
+  const RU = 'йцукенгшщзфывапролдячсмить', EN = 'qwertyuiopasdfghjklzxcvbnm', codeOf = e => {
+    if (e.key === '/' || e.key === '\\' || /^(Slash|Backslash|IntlBackslash|NumpadDivide)$/.test(e.code)) return 'Slash'; if (/^Numpad[1-6]$/.test(e.code)) return 'Digit' + e.code[6];
+    if (e.code) return e.code; const k = (e.key || '').toLowerCase(), i = RU.indexOf(k), c = i >= 0 ? EN[i] : k; return /^[a-z]$/.test(c) ? 'Key' + c.toUpperCase() : /^\d$/.test(c) ? 'Digit' + c : c === ' ' ? 'Space' : e.key;
+  };
+  const code = a => (opt.map && opt.map[a]) || MAP[a], act = c => Object.keys(MAP).find(a => code(a) === c) || MORE[c];
+  // на русском показываем и русскую букву с той же кнопки
   const K = (a, ru) => `<kbd>${a}</kbd>` + (ru && Ladya.i18n && Ladya.i18n.lang === 'ru' ? ` <kbd>${ru}</kbd>` : '');
-  const keyList = () => `<dl class="gmkeys">${[[K('1') + '–' + K('6') + ' ' + K(t('wheel')), 'kPick'], [K('E', 'У') + ' ' + K('/'), 'kBag'], [K('Esc'), 'kMenu'], [K('Esc') + ' → ' + K('Q', 'Й'), 'kExit'], [K(t('mouse')), 'kLook'], [K('W A S D', 'Ц Ф Ы В'), 'kMove'], [K(t('space')), 'kJump'], [K('Shift'), 'kRun'], [K(t('lmb')), 'kDig'], [K(t('rmb')), 'kPut'], [K('F', 'А'), 'kFly'], [K('H', 'Р'), 'kHide']].map(([k, l]) => `<div><dt>${k}</dt><dd>${t(l)}</dd></div>`).join('')}</dl>`;
+  const cap = c => ({ Space: t('space'), ShiftLeft: 'Shift', ShiftRight: 'Shift', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Slash: '/' })[c] || c.replace(/^Key|^Digit/, '').replace('Numpad', 'Num ');
+  const ruOf = c => { const m = /^Key([A-Z])$/.exec(c); return m ? RU[EN.indexOf(m[1].toLowerCase())].toUpperCase() : ''; }, KA = a => K(cap(code(a)), ruOf(code(a)));
+  const keyList = () => { const w = ['fwd', 'left', 'back', 'right'].map(code); return `<dl class="gmkeys">${[[K('1') + '–' + K('6') + ' ' + K(t('wheel')), 'kPick'], [KA('bag') + ' ' + K('/'), 'kBag'], [KA('set'), 'set'], [K('Esc'), 'kMenu'], [K('Esc') + ' → ' + K('Q', 'Й'), 'kExit'], [K(t('mouse')), 'kLook'], [K(w.map(cap).join(' '), w.every(ruOf) && w.map(ruOf).join(' ')), 'kMove'], [KA('jump'), 'kJump'], [KA('run'), 'kRun'], [K(t('lmb')), 'kDig'], [K(t('rmb')), 'kPut'], [KA('fly'), 'kFly'], [KA('hide'), 'kHide']].map(([k, l]) => `<div><dt>${k}</dt><dd>${t(l)}</dd></div>`).join('')}</dl>`; };
   const has = m => { try { return !!localStorage.getItem(KEY[m]); } catch (e) { return false; } };
   function menu() {
     armed = null;
@@ -22,9 +34,11 @@ Ladya.register('gems', function (root, api) {
       <button class="btn main" data-go="${m}">${has(m) ? t('cont') : t('play')}</button>${has(m) ? `<button class="btn gmghost" data-new="${m}">${t('fresh')}</button>` : ''}</div>`;
     root.innerHTML = `<div class="gmstart"><div class="gmhero"><canvas id="gmart" width="900" height="300" aria-hidden="true"></canvas><p>${t('lead')}</p></div>
       <div class="gmcards">${card('adv', 'adv', 'advD')}${card('work', 'work', 'workD')}</div>
+      <button class="btn gmghost gmopen" id="gmopen">${GEAR}${t('set')}</button>
       <div class="gmhelp"><details ${TOUCH ? '' : 'open'}><summary>${t('keys')}</summary>${keyList()}</details><details ${TOUCH ? 'open' : ''}><summary>${t('touch')}</summary><p>${t('touchT')}</p></details><p class="note">${t('saved')}</p></div></div>`;
     art(root.querySelector('#gmart'));
-    const pc = root.querySelector('#gmpeace'); if (pc) pc.onchange = () => { opt.peace = pc.checked; api.store(OPT, opt); };
+    const pc = root.querySelector('#gmpeace'); if (pc) pc.onchange = () => { opt.peace = pc.checked; saveOpt(); };
+    root.querySelector('#gmopen').onclick = () => settings('menu');
     root.querySelectorAll('[data-go]').forEach(b => b.onclick = () => begin(b.dataset.go, false));
     root.querySelectorAll('[data-new]').forEach(b => b.onclick = () => { if (armed === b) begin(b.dataset.new, true); else { armed = b; b.textContent = t('sure'); b.classList.add('warn'); } });
   }
@@ -114,7 +128,7 @@ Ladya.register('gems', function (root, api) {
 
   /* ================= состояние ================= */
   let kitSay = false, W = null, S = null, pl = null, mobs = [], parts = [], state = 'off', mode = 'adv', raf = 0, last = 0, clock = 0, scale = 1, dist = 4, queue = [], urgent = new Set();
-  let keys = {}, joy = null, look = null, digging = false, hold = false, dig = null, digCd = 0, target = null, aim = null, dirty = false, saveT = 0, hudT = 0, nightSaid = false, fps = { n: 0, t: 0 }, swing = 0, eyeOff = 0, bob = 0, msgT = 0, ambT = 5, shown = {}, ready = false, VP, day = 1, tab = 'bag', placeCd = 0, chip = 'all', boxKey = null, moveN = 0;
+  let keys = {}, joy = null, look = null, digging = false, hold = false, dig = null, digCd = 0, target = null, aim = null, dirty = false, saveT = 0, hudT = 0, nightSaid = false, fps = { n: 0, t: 0 }, swing = 0, eyeOff = 0, tapJump = 0, digNew = false, digOff = false, bob = 0, msgT = 0, ambT = 5, shown = {}, ready = false, VP, day = 1, tab = 'bag', placeCd = 0, chip = 'all', boxKey = null, moveN = 0;
   const creative = () => mode === 'work', cnt = id => S.inv[id] || 0;
   const cells = (id, n) => { S.inv[id] = cnt(id) + n; if (S.inv[id] <= 0) delete S.inv[id]; dirty = true; shown.bar = ''; };
 
@@ -127,7 +141,7 @@ Ladya.register('gems', function (root, api) {
     W = new G.World(S.seed, S.edits); W.onEdit = edited;
     const sp = W.spawn(); if (!S.home) S.home = [sp.x, sp.y, sp.z]; const p = S.p || [sp.x, sp.y, sp.z, .6, -.05];
     pl = { x: p[0], y: p[1], z: p[2], yaw: p[3], pitch: p[4], vx: 0, vy: 0, vz: 0, w: .3, h: 1.7, ground: false, fly: !!S.fly && creative(), air: 10, fall: p[1], hurt: 0, kx: 0, kz: 0 };
-    mobs = []; parts = []; urgent.clear(); queue = []; keys = {}; joy = look = null; digging = hold = false; dig = null; ready = false; nightSaid = false; shown = {}; scale = 1; dist = opt.dist; eyeOff = 0; msgT = 0; fps = { n: 0, t: 0, bad: 0 };
+    mobs = []; parts = []; urgent.clear(); queue = []; keys = {}; joy = look = null; digging = hold = digOff = false; tapJump = 0; dig = null; ready = false; nightSaid = false; shown = {}; scale = 1; dist = opt.dist; eyeOff = 0; msgT = 0; fps = { n: 0, t: 0, bad: 0 };
     if (!openLayer()) return;
     state = 'load'; last = performance.now(); raf = requestAnimationFrame(frame);
   }
@@ -149,18 +163,24 @@ Ladya.register('gems', function (root, api) {
     layer = document.createElement('div'); layer.id = 'gems'; layer.setAttribute('translate', 'no'); layer.className = (TOUCH ? 'touch ' : '') + mode;
     layer.innerHTML = `<canvas id="gmc" aria-label="${t('title')}"></canvas><div class="gmwater" id="gmwater"></div><div class="gmhurt" id="gmhurt"></div>
       <div class="gmaim" id="gmaim"><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="22" pathLength="100"/></svg><i></i></div>
-      <div class="gmtop"><div class="gmbars" id="gmbars"></div><div class="gmbtns"><button id="gmfly" aria-label="${t('fly')}">${ICO.fly}<kbd>F</kbd></button><button id="gmbag" aria-label="${t('bag')}">${ICO.bag}<kbd>E</kbd></button><button id="gmpause" aria-label="${t('pause')}"><svg viewBox="0 0 48 48"><path d="M16 11v26M32 11v26" stroke="currentColor" stroke-width="7" stroke-linecap="round"/></svg><kbd>Esc</kbd></button></div></div>
-      <button class="gmquest" id="gmquest"></button><div class="gmhome" id="gmhome"><i>▲</i><span></span></div><div class="gmmsg" id="gmmsg" role="status"></div><div class="gmgot" id="gmgot"></div>
+      <div class="gmtop"><div class="gmbars" id="gmbars"></div><div class="gmbtns"><button id="gmfly" aria-label="${t('fly')}">${ICO.fly}<kbd></kbd></button><button id="gmbag" aria-label="${t('bag')}">${ICO.bag}<kbd></kbd></button><button id="gmset" aria-label="${t('set')}">${GEAR}<kbd></kbd></button><button id="gmpause" aria-label="${t('pause')}"><svg viewBox="0 0 48 48"><path d="M16 11v26M32 11v26" stroke="currentColor" stroke-width="7" stroke-linecap="round"/></svg><kbd>Esc</kbd></button></div></div>
+      <button class="gmquest" id="gmquest"></button><div class="gmhome" id="gmhome"><i>▲</i><span></span></div><div class="gmmsg" id="gmmsg" role="status"></div><div class="gmgot" id="gmgot"></div><div class="gmfps" id="gmfps" hidden></div>
       <div class="gmjoy" id="gmjoy"><i></i></div>
       <div class="gmpad" id="gmpad"><button data-k="jump">${ICO.jump}<span>${t('jump')}</span></button><button data-k="put">${ICO.put}<span id="gmputl">${t('put')}</span></button><button data-k="down">${ICO.jump}<span>${t('down')}</span></button><button data-k="dig" class="big">${ICO.dig}<span>${t('dig')}</span></button></div>
-      ${TOUCH ? '' : `<div class="gmhints" id="gmhints">${[[K('1') + '–' + K('6'), 'pick'], [K('E', 'У') + ' ' + K('/'), 'bag'], [K('Esc'), 'menu'], [K(t('lmb')), 'dig'], [K(t('rmb')), 'put'], [K('H', 'Р'), 'kHide']].map(([k, l]) => `<div>${k}<span>${t(l)}</span></div>`).join('')}</div><div class="gmclick" id="gmclick">${t('click')}</div>`}<div class="gmbar" id="gmbar"></div><div class="gmdlg" id="gmdlg"><div class="gmload"><b>${t('title')}</b><p>${t('load')}</p><div><i id="gmlp"></i></div></div></div>`;
+      ${TOUCH ? '' : `<div class="gmhints" id="gmhints"></div><div class="gmclick" id="gmclick">${t('click')}</div>`}<div class="gmbar" id="gmbar"></div><div class="gmdlg" id="gmdlg"><div class="gmload"><b>${t('title')}</b><p>${t('load')}</p><div><i id="gmlp"></i></div></div></div>`;
     document.body.appendChild(layer); document.documentElement.classList.add('in3d'); cv = $('gmc');
     try { gl = cv.getContext('webgl2', { antialias: devicePixelRatio < 2, alpha: false, powerPreference: 'high-performance' }); } catch (e) { gl = null; }
     if (!gl) { closeLayer(); root.innerHTML = `<p class="note">${t('nogl')}</p>`; return false; }
     initGL(); cv.addEventListener('webglcontextlost', e => { e.preventDefault(); cancelAnimationFrame(raf); raf = 0; });
     cv.addEventListener('webglcontextrestored', () => { if (state === 'off') return; initGL(); for (const c of W.chunks.values()) { c.gs = c.gw = null; c.ok = false; } last = performance.now(); raf = requestAnimationFrame(frame); });
     if (TOUCH && layer.requestFullscreen) layer.requestFullscreen().catch(() => { });
-    bind(); resize(); return true;
+    bind(); look2(); resize(); return true;
+  }
+  // подписи клавиш, размер и сторона кнопок по настройкам
+  function look2() {
+    if (!layer) return; for (const [id, a] of [['gmfly', 'fly'], ['gmbag', 'bag'], ['gmset', 'set']]) $(id).querySelector('kbd').textContent = cap(code(a));
+    if (!TOUCH) $('gmhints').innerHTML = [[K('1') + '–' + K('6'), 'pick'], [KA('bag'), 'bag'], [KA('set'), 'set'], [K('Esc'), 'menu'], [K(t('lmb')), 'dig'], [K(t('rmb')), 'put'], [KA('hide'), 'kHide']].map(([k, l]) => `<div>${k}<span>${t(l)}</span></div>`).join('');
+    layer.style.setProperty('--bs', opt.size); layer.classList.toggle('lefty', !!opt.left); $('gmfps').hidden = !opt.fps; dist = opt.dist; if (mg) mg.gain.value = opt.vol;
   }
   function closeLayer() { cancelAnimationFrame(raf); raf = 0; if (document.pointerLockElement) document.exitPointerLock(); if (document.fullscreenElement) document.exitFullscreen().catch(() => { }); if (gl) { const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } if (layer) layer.remove(); layer = gl = null; document.documentElement.classList.remove('in3d'); dispatchEvent(new Event('in3d')); }
   function leave() { if (state === 'off') return; save(); state = 'off'; closeLayer(); W = S = null; menu(); }
@@ -169,11 +189,11 @@ Ladya.register('gems', function (root, api) {
   const got = (id, n) => { if (!layer) return; const e = document.createElement('div'); e.innerHTML = `<img alt="" src="${A.icon(id)}">+${n} ${nm(id)}`; $('gmgot').appendChild(e); setTimeout(() => e.remove(), 1700); while ($('gmgot').children.length > 4) $('gmgot').firstChild.remove(); };
 
   /* ---------- звук ---------- */
-  let ac = null, nb = null;
+  let ac = null, nb = null, mg = null;
   const sndOn = () => opt.sound && !(Ladya.voice && Ladya.voice.isMuted());
-  function audio() { if (!sndOn()) return null; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); if (!nb) { nb = ac.createBuffer(1, ac.sampleRate * .5, ac.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } } catch (e) { return null; } return ac; }
-  function noise(f, q, d, v) { const a = audio(); if (!a) return; const s = a.createBufferSource(), b = a.createBiquadFilter(), g = a.createGain(), n = a.currentTime; s.buffer = nb; b.type = 'bandpass'; b.frequency.value = f * (.9 + Math.random() * .2); b.Q.value = q; g.gain.setValueAtTime(v, n); g.gain.exponentialRampToValueAtTime(.001, n + d); s.connect(b); b.connect(g); g.connect(a.destination); s.start(n, Math.random() * .2, d); }
-  function tone(f, d, type, v, f2, at) { const a = audio(); if (!a) return; const n = a.currentTime + (at || 0), o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.setValueAtTime(f, n); if (f2) o.frequency.exponentialRampToValueAtTime(f2, n + d); g.gain.setValueAtTime(.0001, n); g.gain.exponentialRampToValueAtTime(v, n + .012); g.gain.exponentialRampToValueAtTime(.0001, n + d); o.connect(g); g.connect(a.destination); o.start(n); o.stop(n + d + .02); }
+  function audio() { if (!sndOn()) return null; try { if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); mg = ac.createGain(); mg.gain.value = opt.vol; mg.connect(ac.destination); } if (ac.state === 'suspended') ac.resume(); if (!nb) { nb = ac.createBuffer(1, ac.sampleRate * .5, ac.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } } catch (e) { return null; } return ac; }
+  function noise(f, q, d, v) { const a = audio(); if (!a) return; const s = a.createBufferSource(), b = a.createBiquadFilter(), g = a.createGain(), n = a.currentTime; s.buffer = nb; b.type = 'bandpass'; b.frequency.value = f * (.9 + Math.random() * .2); b.Q.value = q; g.gain.setValueAtTime(v, n); g.gain.exponentialRampToValueAtTime(.001, n + d); s.connect(b); b.connect(g); g.connect(mg); s.start(n, Math.random() * .2, d); }
+  function tone(f, d, type, v, f2, at) { const a = audio(); if (!a) return; const n = a.currentTime + (at || 0), o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.setValueAtTime(f, n); if (f2) o.frequency.exponentialRampToValueAtTime(f2, n + d); g.gain.setValueAtTime(.0001, n); g.gain.exponentialRampToValueAtTime(v, n + .012); g.gain.exponentialRampToValueAtTime(.0001, n + d); o.connect(g); g.connect(mg); o.start(n); o.stop(n + d + .02); }
   const SND = { stone: v => { noise(1500, 1.5, .09, .5 * v); tone(260, .06, 'triangle', .1 * v, 150); }, wood: v => { noise(600, 2, .1, .6 * v); tone(190, .08, 'triangle', .16 * v, 120); }, soil: v => noise(380, .8, .13, .8 * v), leaf: v => noise(3200, .7, .12, .3 * v), glass: v => { tone(1900, .16, 'sine', .08 * v, 1400); tone(2600, .1, 'sine', .05 * v); } };
   const snd = (id, v) => { const f = SND[D[id] && D[id].s]; if (f) f(v || 1); };
   const chime = () => [523, 659, 784].forEach((f, i) => tone(f, .35, 'triangle', .1, 0, i * .09));
@@ -355,18 +375,18 @@ Ladya.register('gems', function (root, api) {
 
   /* ================= шаг игры ================= */
   function step(dt) {
-    clock += dt; S.time = (S.time + dt / DAY) % 1; if (night()) { if (!nightSaid) { nightSaid = true; if (!creative() && !opt.peace) say(t('night'), true); } } else nightSaid = false;
+    clock += dt; S.time = creative() && opt.day ? .3 : (S.time + dt / DAY) % 1; if (night()) { if (!nightSaid) { nightSaid = true; if (!creative() && !opt.peace) say(t('night'), true); } } else nightSaid = false;
     placeCd -= dt; pl.hurt = Math.max(0, pl.hurt - dt); swing = Math.max(0, swing - dt * 4); eyeOff *= Math.exp(-dt * 14); if (hold && placeCd <= 0 && context() === 'put') use();
     const bx = Math.floor(pl.x), bz = Math.floor(pl.z), feet = W.get(bx, Math.floor(pl.y + .35), bz) === B.WATER, head = W.get(bx, Math.floor(eyeY()), bz) === B.WATER;
-    let mx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0), mz = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0); if (joy) { mx = joy.x; mz = -joy.y; }
+    let mx = (keys.right ? 1 : 0) - (keys.left ? 1 : 0), mz = (keys.fwd ? 1 : 0) - (keys.back ? 1 : 0); if (joy) { mx = joy.x; mz = -joy.y; }
     const len = Math.hypot(mx, mz); if (len > 1) { mx /= len; mz /= len; }
-    const run = keys.ShiftLeft || keys.ShiftRight || (joy && len > .92), jump = keys.Space || keys.jump, fast = run && mz > .3 && S.en > 0;
+    tapJump -= dt; const run = keys.run || (joy && len > .92), jump = keys.jump || tapJump > 0, fast = run && mz > .3 && S.en > 0;
     let sp = pl.fly ? (run ? 15 : 9) : feet ? 2.6 : (fast ? 5.8 : 4.1) * (worn('feet') ? 1.18 : 1); const s = Math.sin(pl.yaw), c = Math.cos(pl.yaw), tx = (mx * c - mz * s) * sp, tz = (-mx * s - mz * c) * sp, k = 1 - Math.exp(-dt * (pl.ground || pl.fly ? 14 : 5));
     pl.vx = lerp(pl.vx, tx, k); pl.vz = lerp(pl.vz, tz, k); pl.kx *= Math.exp(-dt * 6); pl.kz *= Math.exp(-dt * 6);
-    if (pl.fly) { const v = (jump ? 1 : 0) - (keys.ControlLeft || keys.KeyC || keys.down ? 1 : 0); pl.vy = lerp(pl.vy, v * 8, 1 - Math.exp(-dt * 10)); }
+    if (pl.fly) { const v = (jump ? 1 : 0) - (keys.down ? 1 : 0); pl.vy = lerp(pl.vy, v * 8, 1 - Math.exp(-dt * 10)); }
     else if (feet) { pl.vy = lerp(pl.vy, jump ? 3.4 : -1.4, 1 - Math.exp(-dt * 5)); if (jump && !head && (Math.abs(pl.vx) + Math.abs(pl.vz) > .2)) pl.vy = Math.max(pl.vy, 5.2); }
     else if (D[W.get(bx, Math.floor(pl.y + .1), bz)].climb || D[W.get(bx, Math.floor(pl.y + .9), bz)].climb) { pl.vy = lerp(pl.vy, jump || mz > .3 && pl.pitch > -.9 ? 3.2 : mz < -.3 || mz > .3 ? -2.6 : 0, 1 - Math.exp(-dt * 14)); pl.fall = pl.y; }
-    else { pl.vy = Math.max(pl.vy - 25 * dt, -38); if (jump && !pl.ground && pl.vy < -1.6 && worn('back')) { pl.vy = -1.6; pl.fall = pl.y; pl.vx += -Math.sin(pl.yaw) * dt * 26; pl.vz += -Math.cos(pl.yaw) * dt * 26; } if (jump && pl.ground) { pl.vy = 8.3; pl.ground = false; S.en = Math.max(0, S.en - .01); } }
+    else { pl.vy = Math.max(pl.vy - 25 * dt, -38); if (jump && !pl.ground && pl.vy < -1.6 && worn('back')) { pl.vy = -1.6; pl.fall = pl.y; pl.vx += -Math.sin(pl.yaw) * dt * 26; pl.vz += -Math.cos(pl.yaw) * dt * 26; } if (jump && pl.ground) { pl.vy = 8.3; pl.ground = false; tapJump = 0; S.en = Math.max(0, S.en - .01); } }
     if (W.has(bx, bz)) {
       walk(pl, (pl.vx + pl.kx) * dt, (pl.vz + pl.kz) * dt, pl.fly ? 0 : opt.step ? 1 : .5);
       const v = pl.vy, g0 = pl.ground; pl.ground = slide(pl, 1, v * dt) && v < 0; if (!pl.ground) pl.fall = Math.max(pl.fall, pl.y); if (feet || pl.fly) pl.fall = pl.y;
@@ -379,7 +399,7 @@ Ladya.register('gems', function (root, api) {
       S.en = Math.max(0, S.en - dt * (hv > 5 ? .035 : hv > .5 ? .014 : .006) * (worn('head') === I.HAT ? .6 : 1)); if (S.en > 4) S.hp = Math.min(10, S.hp + dt * (worn('charm') ? .4 : .16)); else if (S.en <= 0) S.hp = Math.max(2, S.hp - dt * .1); if (S.en < 2 && !shown.tired) { shown.tired = true; say(t('tired'), true); } if (S.en > 4) shown.tired = false;
       pl.air = head ? pl.air - dt : Math.min(10, pl.air + dt * 5); if (pl.air < 0) { pl.air = 1.2; hurt(1.5, undefined, undefined, true); }
     }
-    aim = aimMob(4); target = ray(5.2); if (aim && target && target.d < Math.hypot(aim.x - pl.x, aim.y + .5 - eyeY(), aim.z - pl.z) - aim.w - .3) aim = null; digStep(dt); if (state !== 'play') return;
+    aim = aimMob(4); target = ray(5.2); if (aim && target && target.d < Math.hypot(aim.x - pl.x, aim.y + .5 - eyeY(), aim.z - pl.z) - aim.w - .3) aim = null; digStep(dt); digNew = false; if (digOff) digging = digOff = false; if (state !== 'play') return;
     if (Math.random() < dt * .9) spawnMob(); mobs = mobs.filter(m => mobStep(m, dt)); if (state !== 'play') return;
     parts = parts.filter(p => { p.t -= dt; p.vy -= dt * 12; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; return p.t > 0; });
     for (const q of S.sapl) { q[3] -= dt; if (q[3] < 0 && W.has(q[0], q[2])) { q[3] = NaN; if (W.get(q[0], q[1], q[2]) === B.SAPL && !inside(q[0], q[1], q[2])) { W.set(q[0], q[1], q[2], 0); G.tree(Math.random() * 4 | 0, Math.random, (x, y, z, id) => { const c2 = W.get(q[0] + x, q[1] + y, q[2] + z); if (!c2 || D[c2].leaf || D[c2].cross) if (!inside(q[0] + x, q[1] + y, q[2] + z)) W.set(q[0] + x, q[1] + y, q[2] + z, id); }); say(t('grow')); chime(); } } } S.sapl = S.sapl.filter(q => q[3] === q[3]);
@@ -423,8 +443,8 @@ Ladya.register('gems', function (root, api) {
   }
   let cur0 = null;
   function draw() {
-    const w = cv.width, h = cv.height, as = w / h, cam = [pl.x, eyeY() + (pl.ground ? Math.sin(bob) * .025 : 0), pl.z], d = dir(), r = [Math.cos(pl.yaw), 0, -Math.sin(pl.yaw)], u = [r[1] * d[2] - r[2] * d[1], r[2] * d[0] - r[0] * d[2], r[0] * d[1] - r[1] * d[0]];
-    const ty = Math.min(1.05, Math.max(.66, .52 / as)), far = dist * CS, n = .05, f = far * 2.2, V = new Float32Array([r[0], u[0], -d[0], 0, r[1], u[1], -d[1], 0, r[2], u[2], -d[2], 0, 0, 0, 0, 1]), PR = new Float32Array([1 / (ty * as), 0, 0, 0, 0, 1 / ty, 0, 0, 0, 0, -(f + n) / (f - n), -1, 0, 0, -2 * f * n / (f - n), 0]); VP = mul(PR, V);
+    const w = cv.width, h = cv.height, as = w / h, cam = [pl.x, eyeY() + (pl.ground && opt.bob ? Math.sin(bob) * .025 : 0), pl.z], d = dir(), r = [Math.cos(pl.yaw), 0, -Math.sin(pl.yaw)], u = [r[1] * d[2] - r[2] * d[1], r[2] * d[0] - r[0] * d[2], r[0] * d[1] - r[1] * d[0]];
+    const ty = Math.min(1.05, Math.max(.66, .52 / as)) * opt.fov, far = dist * CS, n = .05, f = far * 2.2, V = new Float32Array([r[0], u[0], -d[0], 0, r[1], u[1], -d[1], 0, r[2], u[2], -d[2], 0, 0, 0, 0, 1]), PR = new Float32Array([1 / (ty * as), 0, 0, 0, 0, 1 / ty, 0, 0, 0, 0, -(f + n) / (f - n), -1, 0, 0, -2 * f * n / (f - n), 0]); VP = mul(PR, V);
     const T = S.time, an = T < .65 ? T / .65 * Math.PI : Math.PI + (T - .65) / .35 * Math.PI, sy = Math.sin(an), sun = [Math.cos(an) * .96, sy * .96, .28]; const sl = Math.hypot(...sun); sun.forEach((v, i) => sun[i] = v / sl);
     const dl = sst(-.12, .3, sy), dusk = Math.max(0, 1 - Math.abs(sy - .06) / .28); day = lerp(.2, 1, dl);
     let zen = mix3(mix3(hex(SKYC.n[0]), hex(SKYC.d[0]), dl), hex(SKYC.s[0]), dusk * .6), hor = mix3(mix3(hex(SKYC.n[1]), hex(SKYC.d[1]), dl), hex(SKYC.s[1]), dusk * .8);
@@ -478,7 +498,7 @@ Ladya.register('gems', function (root, api) {
     } catch (e) { if (window.console) console.error(e); }
     raf = requestAnimationFrame(frame);
   }
-  function perf(ms) { if (state !== 'play' || ms > 400) return; fps.t += ms; if (++fps.n < 90) return; const a = fps.t / fps.n; fps.n = fps.t = 0; if (a > 34) { if (++fps.bad < 2) return; fps.bad = 0; if (scale > .6) { scale -= .15; resize(); } else if (dist > 3) dist--; } else fps.bad = 0; }
+  function perf(ms) { if (opt.fps) { fps.c = (fps.c || 0) + 1; fps.s = (fps.s || 0) + ms; if (fps.s > 500) { $('gmfps').textContent = Math.round(fps.c * 1000 / fps.s) + ' ' + t('fpsU'); fps.c = fps.s = 0; } } if (state !== 'play' || ms > 400) return; fps.t += ms; if (++fps.n < 90) return; const a = fps.t / fps.n; fps.n = fps.t = 0; if (a > 34) { if (++fps.bad < 2) return; fps.bad = 0; if (scale > .6) { scale -= .15; resize(); } else if (dist > 3) dist--; } else fps.bad = 0; }
   function start() { // не застрять в блоке
     for (let i = 0; i < 40 && hits(pl, pl.x, pl.y, pl.z); i++) pl.y = Math.floor(pl.y) + 1; pl.fall = pl.y; $('gmdlg').hidden = true; $('gmdlg').innerHTML = ''; state = 'play'; shown = {}; quests(); if (kitSay) { kitSay = false; dirty = true; say(t('kit'), true); } hud(9); if (!TOUCH && !opt.known) help(); else lock();
   }
@@ -489,7 +509,7 @@ Ladya.register('gems', function (root, api) {
     const bars = creative() ? '' : [['hp', S.hp], ['en', S.en]].concat(armor() ? [['def', armor() / .6 * 10]] : []).concat(pl.air < 9.8 ? [['air', pl.air]] : []).map(([k, v]) => `<div class="gmb ${k}" role="img" aria-label="${t(k)}: ${Math.ceil(v)}"><span>${t(k)}</span><i style="--v:${Math.round(clamp(v, 0, 10) * 5) * 2}%"></i></div>`).join(''); if (bars !== shown.bars) $('gmbars').innerHTML = shown.bars = bars;
     const bk = JSON.stringify([S.bar, S.sel, S.bar.map(i => cnt(i)), Ladya.i18n && Ladya.i18n.lang]); if (bk !== shown.bar) { shown.bar = bk; $('gmbar').innerHTML = slots(); }
     const c = context(), l = t(c); if (l !== shown.put) $('gmputl').textContent = shown.put = l; const wet = W.get(Math.floor(pl.x), Math.floor(eyeY()), Math.floor(pl.z)) === B.WATER; $('gmwater').classList.toggle('on', wet);
-    if (!TOUCH) { $('gmclick').hidden = document.pointerLockElement === cv || state !== 'play'; $('gmhints').hidden = !!opt.nohint; } layer.classList.toggle('flying', pl.fly); layer.classList.toggle('low', !creative() && S.hp < 3);
+    if (!TOUCH) { $('gmclick').hidden = document.pointerLockElement === cv || state !== 'play'; $('gmhints').hidden = !!opt.nohint; } layer.classList.toggle('flying', pl.fly); layer.classList.toggle('digs', opt.tapdig && digging); layer.classList.toggle('low', !creative() && S.hp < 3);
     if (!creative()) { const q = QS[S.q], s = q ? (() => { const [a, b] = q[1](); return `<b>${t('next')} ${S.q + 1}/${QS.length}</b><span>${L.quest(q[0])}${b > 1 ? ` · ${Math.min(a, b)}/${b}` : ''}</span>`; })() : ''; if (s !== shown.q) { $('gmquest').innerHTML = shown.q = s; $('gmquest').hidden = !s; } } else $('gmquest').hidden = true;
     const dx = S.home[0] - pl.x, dz = S.home[2] - pl.z, q = Math.hypot(dx, dz), hm = $('gmhome'); hm.hidden = q < 18; if (q >= 18) { hm.firstElementChild.style.transform = `rotate(${pl.yaw - Math.atan2(-dx, -dz)}rad)`; hm.lastElementChild.textContent = `${t('home')} ${Math.round(q)}`; }
   }
@@ -497,13 +517,58 @@ Ladya.register('gems', function (root, api) {
   function help() { state = 'pause'; stopInput(); dialog(`<h2>${t('how')}</h2>${keyList()}<button class="btn main" data-a="known">${t('ok')}</button>`); }
   function pickSlot(i) { S.sel = (i + SLOTS) % SLOTS; const id = S.bar[S.sel]; if (id && (creative() || cnt(id))) say(nm(id)); shown.bar = ''; tone(500, .04, 'triangle', .05); }
   function dialog(html) { const d = $('gmdlg'); d.innerHTML = `<div class="gmbox">${html}</div>`; d.hidden = false; if (document.pointerLockElement) document.exitPointerLock(); }
-  function stopInput() { keys = {}; joy = look = null; digging = hold = false; dig = null; const j = layer && $('gmjoy'); if (j) { j.classList.remove('on'); j.style.left = j.style.top = ''; j.firstElementChild.style.transform = ''; } if (layer) layer.querySelectorAll('.gmpad .dn').forEach(b => b.classList.remove('dn')); }
+  function stopInput() { keys = {}; joy = look = null; tapJump = 0; digging = hold = digNew = digOff = false; dig = null; const j = layer && $('gmjoy'); if (j) { j.classList.remove('on'); j.style.left = j.style.top = ''; j.firstElementChild.style.transform = ''; } if (layer) layer.querySelectorAll('.gmpad .dn').forEach(b => b.classList.remove('dn')); }
   function pause() {
     if (state !== 'play' && state !== 'pause') return; state = 'pause'; stopInput(); save();
-    const seg = (k, a) => `<div class="gmseg">${a.map(([v, l]) => `<button data-o="${k}" data-v="${v}" aria-pressed="${opt[k] === v}">${l}</button>`).join('')}</div>`, tg = (k, l) => `<label class="gmchk"><input type="checkbox" data-t="${k}" ${opt[k] ? 'checked' : ''}><span>${t(l)}</span></label>`;
-    dialog(`<h2>${t('pause')}</h2><button class="btn main" data-a="resume">${t('resume')}${TOUCH ? '' : ' <kbd>Esc</kbd>'}</button><button class="btn gmghost" data-a="exit">${t('exit')}${TOUCH ? '' : ' ' + K('Q', 'Й')}</button><p class="gmhint">${t('saved')}</p><p>${t('dist')}</p>${seg('dist', [[4, t('near')], [6, t('mid')], [9, t('far')]])}<label class="gmrange">${t('sens')}<input type="range" min="0.4" max="2.2" step="0.1" value="${opt.sens}" data-r="sens"></label>${tg('step', 'step')}${tg('sound', 'sound')}${creative() ? '' : tg('peace', 'peace')}<details><summary>${t(TOUCH ? 'touch' : 'keys')}</summary>${TOUCH ? `<p>${t('touchT')}</p>` : keyList()}</details>`);
+    dialog(`<h2>${t('pause')}</h2><button class="btn main" data-a="resume">${t('resume')}${TOUCH ? '' : ' <kbd>Esc</kbd>'}</button><button class="btn gmghost gmopen" data-a="set">${GEAR}${t('set')}${TOUCH ? '' : ' ' + KA('set')}</button><button class="btn gmghost" data-a="exit">${t('exit')}${TOUCH ? '' : ' ' + K('Q', 'Й')}</button><p class="gmhint">${t('saved')}</p><details><summary>${t(TOUCH ? 'touch' : 'keys')}</summary>${TOUCH ? `<p>${t('touchT')}</p>` : keyList()}</details>`);
   }
-  function resume() { if (state !== 'pause') return; $('gmdlg').hidden = true; $('gmdlg').innerHTML = ''; state = 'play'; last = performance.now(); shown = {}; lock(); }
+
+  /* ---------- настройки: открываются из игры, из паузы и со стартового экрана ---------- */
+  let setTab = 'ctl', setFrom = 'play', pop = null, wait = null;
+  const pct = v => Math.round(v * 100) + '%';
+  function settings(from, note) {
+    if (from) setFrom = from; if (setFrom !== 'menu') { if (state !== 'play' && state !== 'pause') return; state = 'pause'; stopInput(); }
+    const seg = (k, l, a) => `<p>${t(l)}</p><div class="gmseg">${a.map(([v, n]) => `<button data-o="${k}" data-v="${v}" aria-pressed="${opt[k] === v}">${t(n)}</button>`).join('')}</div>`;
+    const tg = (k, l, not) => `<label class="gmchk"><input type="checkbox" data-t="${k}" ${not ? 'data-not="1"' : ''} ${!!opt[k] !== !!not ? 'checked' : ''}><span>${t(l)}</span></label>`;
+    const rg = (k, l, a, b, s) => `<label class="gmrange"><span>${t(l)} <output>${pct(opt[k])}</output></span><input type="range" min="${a}" max="${b}" step="${s}" value="${opt[k]}" data-r="${k}"></label>`;
+    const row = (a, l) => `<div class="gmkey"><span>${t(l)}</span><button data-key="${a}" class="${wait === a ? 'on' : ''}">${wait === a ? t('press') : KA(a)}</button></div>`;
+    const body = {
+      ctl: () => rg('sens', 'sens', .3, 2.5, .1) + tg('inv', 'inv') + tg('tapdig', 'tapdig') + tg('step', 'step') + (TOUCH ? seg('size', 'size', [[.85, 'sS'], [1, 'mid'], [1.2, 'sL']]) + tg('left', 'left') + (navigator.vibrate ? tg('vib', 'vib') : '')
+        : `<h3>${t('keysH')}</h3><p class="gmhint" role="status">${note || t('keysT')}</p><div class="gmkeyl">${[['fwd', 'kFwd'], ['back', 'kBack'], ['left', 'kLeft'], ['right', 'kRight'], ['jump', 'kJump'], ['run', 'kRun'], ['bag', 'bag'], ['fly', 'kFly'], ['down', 'kDown'], ['set', 'set'], ['hide', 'kHide']].map(x => row(...x)).join('')}</div>`),
+      scr: () => seg('dist', 'dist', [[4, 'near'], [6, 'mid'], [9, 'far']]) + `<p class="gmhint">${t('distT')}</p>` + rg('fov', 'fov', .8, 1.35, .05) + tg('bob', 'bob') + tg('fps', 'fps') + (TOUCH ? '' : tg('nohint', 'hints', true)) + (setFrom !== 'menu' && document.fullscreenEnabled ? `<button class="btn gmghost" data-a="full">${t(document.fullscreenElement ? 'fscrOff' : 'fscr')}</button>` : ''),
+      snd: () => tg('sound', 'sound') + rg('vol', 'vol', 0, 2, .1) + `<button class="btn gmghost" data-a="ding">${t('ding')}</button>` + (Ladya.voice && Ladya.voice.isMuted() ? `<p class="gmhint">${t('muted')}</p>` : ''),
+      gam: () => tg('peace', 'peace') + tg('day', 'noon') + `<button class="btn gmghost" data-a="reset">${t('reset')}</button><p class="gmhint">${t('resetT')}</p>`
+    };
+    const old = document.querySelector('.gmset .gmscroll'), top = old && old.dataset.tab === setTab ? old.scrollTop : 0;
+    const html = `<div class="gmhead"><h2>${t('set')}</h2><button class="gmx" data-a="back" aria-label="${t('close')}">✕</button></div><div class="gmtabs">${[['ctl', 'tCtl'], ['scr', 'tScr'], ['snd', 'sound'], ['gam', 'tGam']].map(([k, l]) => `<button data-st="${k}" aria-pressed="${k === setTab}">${t(l)}</button>`).join('')}</div><div class="gmscroll" data-tab="${setTab}">${body[setTab]()}</div><button class="btn main" data-a="back">${t(setFrom === 'pause' ? 'backTo' : setFrom === 'menu' ? 'okay' : 'resume')}</button>`;
+    if (setFrom === 'menu') {
+      if (!pop) { pop = document.createElement('div'); pop.className = 'gmroot gmpop gmdlg'; pop.setAttribute('translate', 'no'); pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-modal', 'true'); pop.setAttribute('aria-label', t('set')); document.body.appendChild(pop); pop.addEventListener('click', e => { if (e.target === pop) setBack(); else setClick(e.target.closest('button')); }); pop.addEventListener('change', setChange); pop.addEventListener('input', setInput); }
+      pop.innerHTML = `<div class="gmbox">${html}</div>`;
+    } else dialog(html);
+    const box = (pop || layer).querySelector('.gmbox'); box.classList.add('gmset'); box.querySelector('.gmscroll').scrollTop = top;
+  }
+  function setBack() { wait = null; if (setFrom === 'menu') { if (pop) pop.remove(); pop = null; if (state === 'off') menu(); } else if (setFrom === 'pause') pause(); else resume(); }
+  function setClick(b) { // true — кнопка из настроек
+    if (!b) return false; const d = b.dataset; if (wait && !d.key) wait = null;
+    if (d.st) { setTab = d.st; settings(); } else if (d.o) { opt[d.o] = +d.v; saveOpt(); look2(); settings(); } else if (d.key) { wait = wait === d.key ? null : d.key; settings(); }
+    else if (d.a === 'back') setBack(); else if (d.a === 'ding') { chime(); } else if (d.a === 'full') { const f = document.fullscreenElement ? document.exitFullscreen() : layer.requestFullscreen(); if (f && f.then) f.then(() => settings(), () => { }); }
+    else if (d.a === 'reset') { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = t('resetS'); return true; } const known = opt.known; Object.assign(opt, DEF, { known }); saveOpt(); look2(); settings(); say2(t('resetD')); } else return false;
+    return true;
+  }
+  const say2 = m => { if (Ladya.net && Ladya.net.toast) Ladya.net.toast(m); };
+  function setInput(e) { const x = e.target; if (!x.dataset.r) return; opt[x.dataset.r] = +x.value; const o = x.parentNode.querySelector('output'); if (o) o.textContent = pct(+x.value); if (mg) mg.gain.value = opt.vol; }
+  function setChange(e) { const x = e.target; if (x.dataset.t) opt[x.dataset.t] = x.dataset.not ? !x.checked : x.checked; if (x.dataset.r) { opt[x.dataset.r] = +x.value; if (x.dataset.r === 'vol') chime(); } if (opt.peace) mobs = mobs.filter(m => !m.foe); saveOpt(); look2(); }
+  // новая клавиша для действия: если она занята, действия меняются клавишами
+  addEventListener('keydown', e => {
+    if (!pop && !layer) return; const c = codeOf(e);
+    if (wait) {
+      e.preventDefault(); e.stopImmediatePropagation(); if (e.repeat) return; const a = wait; wait = null; if (c === 'Escape') return settings();
+      if (!/^(Key[A-Z]|Space|Shift(Left|Right)|Arrow(Up|Down|Left|Right)|Digit[7-90]|Numpad\w+|Comma|Period|Semicolon|Quote|Bracket(Left|Right)|Minus|Equal|Enter|Backspace)$/.test(c)) { wait = a; return settings(null, t('keyNo')); }
+      const m = Object.assign({}, MAP, opt.map), o = Object.keys(m).find(k => m[k] === c && k !== a); if (o) m[o] = m[a]; m[a] = c; opt.map = m; saveOpt(); look2(); settings(null, t(o ? 'keySwap' : 'keyOk')); return;
+    }
+    if (pop && c === 'Escape') { e.preventDefault(); setBack(); }
+  }, true);
+  function resume() { if (state !== 'pause') return; if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); $('gmdlg').hidden = true; $('gmdlg').innerHTML = ''; state = 'play'; last = performance.now(); shown = {}; lock(); }
   const SLOT = ['head', 'body', 'feet', 'arm', 'back', 'charm'];
   const about = id => { const g = G.GEAR[id], a = []; if (!g) return ''; if (g.dmg) a.push(`${t('dmg')} ${g.dmg}`); if (g.def) a.push(`${t('def')} ${Math.round(g.def * 100)}%`); if (L.effect(id)) a.push(L.effect(id)); return a.join('. '); };
   const chips = (list, has) => `<div class="gmchips">${list.map(k => `<button data-chip="${k}" aria-pressed="${k === chip}" ${has(k) ? '' : 'class="none"'}>${t(k === 'home' ? 'home2' : k)}</button>`).join('')}</div>`;
@@ -526,7 +591,7 @@ Ladya.register('gems', function (root, api) {
       const rows = all.filter(r => chip === 'all' || G.cat(r[2]) === chip).sort((a, b) => b[0] - a[0]); body = chips(G.CATS.filter(k => k !== 'mat'), k => k === 'all' || all.some(r => r[0] && G.cat(r[2]) === k)) + (rows.map(r => r[1]).join('') || `<p class="gmhint">${t('nocat')}</p>`);
     } else body = QS.map(([k, f], i) => { const [a, b] = f(); return `<div class="gmq ${i < S.q ? 'ok' : i === S.q ? 'now' : ''}"><i>${i < S.q ? '✓' : i + 1}</i><span>${L.quest(k)}</span>${b > 1 ? `<b>${Math.min(a, b)}/${b}</b>` : ''}</div>`; }).join('');
     const foot = tab === 'bag' ? `<div class="gmbar in">${slots()}</div>` : tab === 'box' ? `<div class="gmseg">${[[1, 'one'], [10, 'ten'], [0, 'every']].map(([v, l]) => `<button data-n="${v}" aria-pressed="${moveN === v}">${t(l)}</button>`).join('')}</div>` : '';
-    dialog(`<div class="gmtabs">${(creative() ? ['bag'] : tab === 'box' ? ['box'] : ['bag', 'craft', 'tasks']).map(k => `<button data-tab="${k}" aria-pressed="${k === tab}">${t(k === 'box' ? 'store' : k)}</button>`).join('')}<button class="gmx" data-a="resume" aria-label="${t('close')}">✕${TOUCH ? '' : '<kbd>E</kbd>'}</button></div><div class="gmscroll ${cls}">${body}</div>${foot}`);
+    dialog(`<div class="gmtabs">${(creative() ? ['bag'] : tab === 'box' ? ['box'] : ['bag', 'craft', 'tasks']).map(k => `<button data-tab="${k}" aria-pressed="${k === tab}">${t(k === 'box' ? 'store' : k)}</button>`).join('')}<button class="gmx" data-a="resume" aria-label="${t('close')}">✕${TOUCH ? '' : `<kbd>${cap(code('bag'))}</kbd>`}</button></div><div class="gmscroll ${cls}">${body}</div>${foot}`);
     layer.querySelector('.gmbox').classList.add('wide'); const nc = layer.querySelector('.gmchips'); if (nc) { nc.scrollLeft = left0; const on = nc.querySelector('[aria-pressed=true]'); if (on) { const a = on.offsetLeft - nc.offsetLeft; if (a < nc.scrollLeft || a + on.offsetWidth > nc.scrollLeft + nc.clientWidth) nc.scrollLeft = a - 20; } } if (same) layer.querySelector('.gmscroll').scrollTop = top0; shown.tab = tab + chip;
   }
   function equip(id) { const k = G.GEAR[id].s; S.eq[k] = S.eq[k] === id ? 0 : id; dirty = true; tone(S.eq[k] ? 620 : 380, .08, 'triangle', .08); bag(); }
@@ -540,8 +605,13 @@ Ladya.register('gems', function (root, api) {
   }
 
   /* ================= управление ================= */
-  const lock = () => { if (!TOUCH && cv && state === 'play' && cv.requestPointerLock) { try { const p = cv.requestPointerLock(); if (p && p.catch) p.catch(() => { }); } catch (e) { } } };
-  const turn = (dx, dy, k) => { pl.yaw -= dx * k * opt.sens; pl.pitch = clamp(pl.pitch - dy * k * opt.sens, -1.55, 1.55); };
+  // после Esc браузер примерно секунду не отдаёт мышь, поэтому пробуем ещё
+  let lockT = 0;
+  const lock = n => { clearTimeout(lockT); if (TOUCH || !cv || state !== 'play' || !cv.requestPointerLock || document.pointerLockElement === cv) return; const again = () => { if ((n || 0) < 7) { clearTimeout(lockT); lockT = setTimeout(() => lock((n || 0) + 1), 250); } }; try { const p = cv.requestPointerLock(); if (p && p.catch) p.catch(again); } catch (e) { again(); } };
+  const turn = (dx, dy, k) => { pl.yaw -= dx * k * opt.sens; pl.pitch = clamp(pl.pitch - dy * k * opt.sens * (opt.inv ? -1 : 1), -1.55, 1.55); };
+  // короткое нажатие не теряется, даже если кадр ещё не успел его увидеть
+  const digDown = () => { if (opt.tapdig) { digging = !digging; digOff = false; } else { digging = digNew = true; digOff = false; } }, digUp = () => { if (opt.tapdig) return; if (digNew) digOff = true; else digging = false; };
+  const buzz = () => { if (opt.vib && navigator.vibrate) navigator.vibrate(8); };
   let bound = false, hadLock = false;
   function bind() {
     const pads = new Map(); hadLock = false;
@@ -549,59 +619,55 @@ Ladya.register('gems', function (root, api) {
     layer.addEventListener('touchmove', e => { if (!e.target.closest('.gmbox')) e.preventDefault(); }, { passive: false });
     cv.addEventListener('pointerdown', e => {
       if (state !== 'play') return; e.preventDefault(); audio();
-      if (e.pointerType === 'mouse') { if (!document.pointerLockElement) { lock(); try { cv.setPointerCapture(e.pointerId); } catch (x) { } if (!hadLock) look = { id: e.pointerId, x: e.clientX, y: e.clientY }; if (hadLock) return; } if (e.button === 0) digging = true; if (e.button === 2) { hold = true; use(); } return; }
+      if (e.pointerType === 'mouse') { if (!document.pointerLockElement) { lock(); try { cv.setPointerCapture(e.pointerId); } catch (x) { } if (!hadLock) look = { id: e.pointerId, x: e.clientX, y: e.clientY }; if (hadLock) return; } if (e.button === 0) digDown(); if (e.button === 2) { hold = true; use(); } return; }
       try { cv.setPointerCapture(e.pointerId); } catch (x) { }
-      const box = layer.getBoundingClientRect(); if (e.clientX - box.left < box.width * .45 && !joy) { joy = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: 0, y: 0 }; const j = $('gmjoy'); j.classList.add('on'); j.style.left = e.clientX - box.left + 'px'; j.style.top = e.clientY - box.top + 'px'; } else if (!look) look = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      const box = layer.getBoundingClientRect(); if ((opt.left ? box.right - e.clientX : e.clientX - box.left) < box.width * .45 && !joy) { joy = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: 0, y: 0 }; const j = $('gmjoy'); j.classList.add('on'); j.style.left = e.clientX - box.left + 'px'; j.style.top = e.clientY - box.top + 'px'; } else if (!look) look = { id: e.pointerId, x: e.clientX, y: e.clientY };
     });
     const move = e => {
       if (state !== 'play') return; if (document.pointerLockElement === cv) { if (Math.abs(e.movementX) < 300 && Math.abs(e.movementY) < 300) turn(e.movementX, e.movementY, .0023); return; }
-      if (joy && e.pointerId === joy.id) { let x = (e.clientX - joy.x0) / 52, y = (e.clientY - joy.y0) / 52; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } joy.x = l < .16 ? 0 : x; joy.y = l < .16 ? 0 : y; $('gmjoy').firstElementChild.style.transform = `translate(${x * 46}px,${y * 46}px)`; }
+      if (joy && e.pointerId === joy.id) { let x = (e.clientX - joy.x0) / 52 / opt.size, y = (e.clientY - joy.y0) / 52 / opt.size; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } joy.x = l < .16 ? 0 : x; joy.y = l < .16 ? 0 : y; $('gmjoy').firstElementChild.style.transform = `translate(${x * 46}px,${y * 46}px)`; }
       const q = look && e.pointerId === look.id ? look : pads.get(e.pointerId); if (q) { turn(e.clientX - q.x, e.clientY - q.y, e.pointerType === 'mouse' ? .004 : .0062); q.x = e.clientX; q.y = e.clientY; }
     };
-    const up = e => { if (!layer) return; if (e.pointerType === 'mouse') { if (e.button === 0) digging = false; if (e.button === 2) hold = false; } if (joy && e.pointerId === joy.id) { joy = null; const j = $('gmjoy'); j.classList.remove('on'); j.style.left = j.style.top = ''; j.firstElementChild.style.transform = ''; } if (look && e.pointerId === look.id) look = null; };
+    const up = e => { if (!layer) return; if (e.pointerType === 'mouse') { if (e.button === 0) digUp(); if (e.button === 2) hold = false; } if (joy && e.pointerId === joy.id) { joy = null; const j = $('gmjoy'); j.classList.remove('on'); j.style.left = j.style.top = ''; j.firstElementChild.style.transform = ''; } if (look && e.pointerId === look.id) look = null; };
     layer.addEventListener('pointermove', move); layer.addEventListener('pointerup', up); layer.addEventListener('pointercancel', up);
     $('gmpad').querySelectorAll('button').forEach(b => {
-      const k = b.dataset.k, off = e => { if (!pads.delete(e.pointerId)) return; b.classList.remove('dn'); if (k === 'dig') digging = false; else if (k === 'put') hold = false; else keys[k] = false; };
-      b.addEventListener('pointerdown', e => { e.preventDefault(); if (state !== 'play') return; audio(); try { b.setPointerCapture(e.pointerId); } catch (x) { } pads.set(e.pointerId, { x: e.clientX, y: e.clientY }); b.classList.add('dn'); if (navigator.vibrate) navigator.vibrate(8); if (k === 'dig') digging = true; else if (k === 'put') { hold = true; use(); } else keys[k] = true; });
-      b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off);
+      const k = b.dataset.k, off = e => { if (!pads.delete(e.pointerId)) return; b.classList.remove('dn'); if (k === 'dig') digUp(); else if (k === 'put') hold = false; else keys[k] = false; };
+      b.addEventListener('pointerdown', e => { e.preventDefault(); if (state !== 'play') return; audio(); try { b.setPointerCapture(e.pointerId); } catch (x) { } pads.set(e.pointerId, { x: e.clientX, y: e.clientY }); b.classList.add('dn'); buzz(); if (k === 'dig') digDown(); else if (k === 'put') { hold = true; use(); } else { keys[k] = true; if (k === 'jump') tapJump = .15; } });
+      b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('lostpointercapture', off);
     });
-    $('gmpause').onclick = pause; $('gmbag').onclick = () => { chip = 'all'; bag('bag'); }; $('gmquest').onclick = () => bag('tasks'); $('gmfly').onclick = toggleFly;
+    // касание срабатывает сразу и тогда, когда другой палец уже держит джойстик или «Копать»
+    const tap = (id, f) => { const b = $(id); b.onclick = f; b.addEventListener('touchstart', e => { e.preventDefault(); if (state !== 'play') return; audio(); buzz(); f(); }, { passive: false }); };
+    tap('gmpause', pause); tap('gmbag', () => { chip = 'all'; bag('bag'); }); tap('gmset', () => settings('play')); tap('gmquest', () => bag('tasks')); tap('gmfly', toggleFly);
     $('gmbar').addEventListener('pointerdown', e => { const b = e.target.closest('[data-s]'); if (b) { e.preventDefault(); pickSlot(+b.dataset.s); } });
     $('gmdlg').addEventListener('click', e => {
-      const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
-      if (d.a === 'resume') resume(); else if (d.a === 'known') { opt.known = true; api.store(OPT, opt); resume(); } else if (d.a === 'exit') leave(); else if (d.a === 'again') goHome(); else if (d.tab) bag(d.tab); else if (d.m) make(d.m); else if (d.chip) { chip = d.chip; bag(); } else if (d.take) move(+d.take, true); else if (d.give) move(+d.give, false); else if (d.n) { moveN = +d.n; bag('box'); } else if (d.eq) { if (d.find) { chip = 'gear'; bag(d.eq === 'tool' ? 'craft' : 'bag'); } else equip(S.eq[d.eq]); } else if (d.i && G.GEAR[d.i]) equip(+d.i); else if (d.s) { S.sel = +d.s; bag(); } else if (d.i) { S.bar[S.sel] = +d.i; dirty = true; tone(600, .05, 'triangle', .06); bag(); }
-      else if (d.o) { opt[d.o] = +d.v; dist = opt.dist; api.store(OPT, opt); pause(); }
+      const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if (layer.querySelector('.gmset') ? setClick(b) : d.a === 'set') { if (d.a === 'set') settings('pause'); return; }
+      if (d.a === 'resume') resume(); else if (d.a === 'known') { opt.known = true; saveOpt(); resume(); } else if (d.a === 'exit') leave(); else if (d.a === 'again') goHome(); else if (d.tab) bag(d.tab); else if (d.m) make(d.m); else if (d.chip) { chip = d.chip; bag(); } else if (d.take) move(+d.take, true); else if (d.give) move(+d.give, false); else if (d.n) { moveN = +d.n; bag('box'); } else if (d.eq) { if (d.find) { chip = 'gear'; bag(d.eq === 'tool' ? 'craft' : 'bag'); } else equip(S.eq[d.eq]); } else if (d.i && G.GEAR[d.i]) equip(+d.i); else if (d.s) { S.sel = +d.s; bag(); } else if (d.i) { S.bar[S.sel] = +d.i; dirty = true; tone(600, .05, 'triangle', .06); bag(); }
     });
-    $('gmdlg').addEventListener('change', e => { const x = e.target; if (x.dataset.t) opt[x.dataset.t] = x.checked; if (x.dataset.r) opt[x.dataset.r] = +x.value; if (opt.peace) mobs = mobs.filter(m => !m.foe); api.store(OPT, opt); });
+    $('gmdlg').addEventListener('change', setChange); $('gmdlg').addEventListener('input', setInput);
     if (bound) return; bound = true;
     addEventListener('resize', () => resize()); document.addEventListener('fullscreenchange', () => setTimeout(resize, 60));
     document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) hadLock = true; else if (hadLock && state === 'play') pause(); });
     document.addEventListener('visibilitychange', () => { if (document.hidden && state !== 'off') { if (state === 'play') pause(); else save(); } }); addEventListener('pagehide', () => { if (state !== 'off') save(); }); addEventListener('blur', () => { if (state === 'play') stopInput(); });
     addEventListener('wheel', e => { if (state === 'play') pickSlot(S.sel + Math.sign(e.deltaY)); }, { passive: true });
-    // клавиша определяется по месту на клавиатуре, поэтому раскладка не важна; если браузер места не сообщил — по букве
-    const RU = 'йцукенгшщзфывапролдячсмить', EN = 'qwertyuiopasdfghjklzxcvbnm', codeOf = e => {
-      if (e.key === '/' || e.key === '\\' || /^(Slash|Backslash|IntlBackslash|NumpadDivide)$/.test(e.code)) return 'Slash'; if (/^Numpad[1-6]$/.test(e.code)) return 'Digit' + e.code[6];
-      if (e.code) return e.code; const k = (e.key || '').toLowerCase(), i = RU.indexOf(k), c = i >= 0 ? EN[i] : k; return /^[a-z]$/.test(c) ? 'Key' + c.toUpperCase() : /^\d$/.test(c) ? 'Digit' + c : c === ' ' ? 'Space' : e.key;
-    };
-    addEventListener('keyup', e => { keys[codeOf(e)] = false; });
+    addEventListener('keyup', e => { const a = act(codeOf(e)); if (a) keys[a] = false; });
     addEventListener('keydown', e => {
-      const c = codeOf(e), bagKey = c === 'KeyE' || c === 'Tab' || c === 'Slash' || c === 'KeyI'; if (state === 'off' || state === 'load' || e.altKey || e.metaKey) return;
+      const c = codeOf(e), a = act(c), bagKey = a === 'bag'; if (state === 'off' || state === 'load' || e.altKey || e.metaKey) return;
       if (state === 'dead') { if (c === 'Enter' && !e.repeat) { e.preventDefault(); goHome(); } return; }
       if (state === 'pause') {
-        if (e.ctrlKey) return; const wide = !!layer.querySelector('.gmbox.wide'), known = layer.querySelector('[data-a=known]'), n = /^Digit([1-6])$/.exec(c);
+        if (e.ctrlKey) return; if (layer.querySelector('.gmset')) { if (!e.repeat && (c === 'Escape' || a === 'set')) { e.preventDefault(); setBack(); } return; } const wide = !!layer.querySelector('.gmbox.wide'), known = layer.querySelector('[data-a=known]'), n = /^Digit([1-6])$/.exec(c);
         if (bagKey && c !== 'Tab') e.preventDefault(); if (e.repeat) return;
-        if (c === 'Escape' || (wide && bagKey)) { e.preventDefault(); if (known) known.click(); else resume(); } else if (wide && n) { S.sel = n[1] - 1; shown.bar = ''; bag(); } else if (!wide && c === 'KeyQ' && layer.querySelector('[data-a=exit]')) { e.preventDefault(); leave(); }
+        if (c === 'Escape' || (wide && bagKey)) { e.preventDefault(); if (known) known.click(); else resume(); } else if (wide && n) { S.sel = n[1] - 1; shown.bar = ''; bag(); } else if (!wide && c === 'KeyQ' && layer.querySelector('[data-a=exit]')) { e.preventDefault(); leave(); } else if (!wide && !known && a === 'set') { e.preventDefault(); settings('pause'); }
         return;
       }
-      if (/^(Space|Arrow|Tab|Slash|Quote)/.test(c) || e.ctrlKey) e.preventDefault(); if (e.repeat) return; keys[c] = true;
-      if (bagKey) { chip = 'all'; bag('bag'); } else if (c === 'Escape' || c === 'KeyP') pause(); else if (/^Digit[1-6]$/.test(c)) pickSlot(+c[5] - 1); else if (c === 'KeyF') toggleFly(); else if (c === 'KeyH') { opt.nohint = !opt.nohint; api.store(OPT, opt); hudT = 9; }
+      if (a || /^(Space|Arrow|Tab|Slash|Quote)/.test(c) || e.ctrlKey) e.preventDefault(); if (e.repeat || e.ctrlKey) return; if (a) keys[a] = true; if (a === 'jump') tapJump = .15;
+      if (bagKey) { chip = 'all'; bag('bag'); } else if (a === 'set') settings('play'); else if (c === 'Escape' || (c === 'KeyP' && !a)) pause(); else if (/^Digit[1-6]$/.test(c)) pickSlot(+c[5] - 1); else if (a === 'fly') toggleFly(); else if (a === 'hide') { opt.nohint = !opt.nohint; saveOpt(); hudT = 9; }
     });
   }
   function toggleFly() { if (!creative() || state !== 'play') return; pl.fly = !pl.fly; pl.vy = pl.fly ? 3 : 0; say(t('fly') + (pl.fly ? ' ✓' : ' ✕')); }
 
   menu(); if (Ladya.i18n && Ladya.i18n.onChange) Ladya.i18n.onChange(() => { if (state === 'off') menu(); });
-  const inst = { hide: leave, show() { if (state === 'off') menu(); } };
+  const inst = { hide() { if (pop) pop.remove(); pop = wait = null; leave(); }, show() { if (state === 'off') menu(); } };
   // для автоматических проверок: ?gemtest в адресе
-  if (/[?&]gemtest\b/.test(location.search)) window.__gems = { get S() { return S; }, get W() { return W; }, get pl() { return pl; }, get mobs() { return mobs; }, set mobs(v) { mobs = v; }, get state() { return state; }, get target() { return target; }, get aim() { return aim; }, KIND, begin, step, draw, stream, hud, use, give, bag, pause, resume, make, save, breakAt, move, equip, armor, freeze() { cancelAnimationFrame(raf); raf = 1; }, digging(v) { digging = v; }, keys: k => keys = k, stop() { state === 'play' && cancelAnimationFrame(raf); }, set time(v) { S.time = v; }, set dist(v) { dist = v; } };
+  if (/[?&]gemtest\b/.test(location.search)) window.__gems = { get S() { return S; }, get W() { return W; }, get pl() { return pl; }, get mobs() { return mobs; }, set mobs(v) { mobs = v; }, get state() { return state; }, get target() { return target; }, get aim() { return aim; }, KIND, opt, settings, begin, step, draw, stream, hud, use, give, bag, pause, resume, make, save, breakAt, move, equip, armor, freeze() { cancelAnimationFrame(raf); raf = 1; }, digging(v) { digging = v; }, keys: k => keys = k, stop() { state === 'play' && cancelAnimationFrame(raf); }, set time(v) { S.time = v; }, set dist(v) { dist = v; } };
   return inst;
 });

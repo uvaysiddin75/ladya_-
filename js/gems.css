@@ -50,3 +50,16 @@
 .gmhints{position:absolute;left:12px;bottom:12px;display:grid;gap:6px;pointer-events:none;padding:10px 12px;border-radius:14px;background:rgba(26,18,56,.6);font-size:13px}.gmhints div{display:flex;align-items:center;gap:5px}.gmhints span{margin-left:4px}@media(max-width:860px),(max-height:420px){.gmhints{display:none}}
 .gmclick{position:absolute;left:50%;top:60%;transform:translateX(-50%);padding:12px 20px;border-radius:14px;background:#ffd84a;color:#1a1238;font-weight:700;pointer-events:none;width:max-content;max-width:86vw;text-align:center}
 #gems .gmx{position:relative}#gems .gmx kbd{position:absolute;right:-3px;bottom:-5px;font-size:11px;padding:1px 6px}
+/* настройки */
+.gmopen{display:flex;align-items:center;justify-content:center;gap:10px}.gmopen svg{width:24px;height:24px;flex:none}.gmstart .gmopen{min-height:54px;font-size:17px;background:var(--card)}
+.gmpop{position:fixed;z-index:300;padding:10px}.gmbox.gmset{width:min(100%,560px);max-height:min(100%,740px)}.gmset .gmhead{display:flex;align-items:center;justify-content:space-between;gap:12px}.gmset .gmhead .gmx{width:48px;height:48px;border:0;border-radius:14px;background:var(--tint);color:inherit;font-size:19px}
+.gmbox.gmset{overflow:hidden}.gmset .gmscroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:12px;touch-action:pan-y;padding:2px}.gmset .gmscroll>*{flex:none}
+.gmset .gmseg button:active,.gmset .gmkey button:active,.gmbtns button:active{transform:scale(.95)}
+.gmset .gmrange span{display:flex;justify-content:space-between;gap:10px;font-weight:600}.gmset output{color:var(--soft)}
+.gmkeyl{display:grid;gap:6px}.gmkey{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:2px 2px 2px 12px;border-radius:14px;background:var(--bg)}.gmkey button{min-width:118px;min-height:46px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:inherit;font-weight:700}.gmkey button.on{background:var(--lemon);border-color:var(--lemon);color:var(--plum)}
+.gmfps{position:absolute;left:50%;top:calc(12px + var(--st));transform:translateX(-50%);padding:3px 10px;border-radius:9px;background:rgba(26,18,56,.66);font-size:13px;pointer-events:none}
+#gems .gmpad{transform:scale(var(--bs,1));transform-origin:100% 100%}#gems .gmjoy{transform:scale(var(--bs,1))}#gems .gmpad button.dn{background:var(--coral);border-color:#fff}#gems .gmpad .big.dn,#gems.digs .gmpad [data-k=dig]{background:#ffd84a;border-color:#fff;color:#1a1238}
+#gems.lefty .gmpad{right:auto;left:calc(12px + var(--sl));transform-origin:0 100%;direction:rtl}.touch.lefty .gmjoy{left:calc(100% - 84px - var(--sr))}
+@media(max-width:420px){.gmbtns{gap:8px}.gmbtns button{width:50px;height:50px}.gmset .gmtabs button{font-size:14px}}
+@media(max-height:480px){.gmbox.gmset{height:100%;padding:10px 12px;gap:8px}.gmset>.btn.main{display:none}.gmset .gmhead h2{font-size:19px}.gmset .gmhead .gmx{height:42px}.gmset .gmtabs button{min-height:42px}}
+@media(max-width:420px){#gems .gmjoy{transform:none;top:calc(100% - 146px - var(--sb))}}

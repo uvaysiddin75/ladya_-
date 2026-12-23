@@ -33,10 +33,11 @@
   const step = t => {
     raf = 0; const dt = Math.min(0.05, (t - last) / 1000 || 0.016); last = t;
     items.forEach(o => { o.y -= o.v * dt; o.r += o.w * dt; if (o.y < -80) { o.y = H + 80; o.x = rnd(0, W); } });
-    draw(t); if (!document.hidden && !mq.matches && !document.documentElement.classList.contains('in3d')) raf = requestAnimationFrame(step);
+    draw(t); if (!document.hidden && !mq.matches && !/\b(in3d|nobg)\b/.test(document.documentElement.className)) raf = requestAnimationFrame(step);
   };
   const go = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(step); } };
   addEventListener('resize', () => { size(); if (mq.matches) draw(0); });
+  addEventListener('bgchange', () => { if (mq.matches) draw(0); else go(); });
   addEventListener('in3d', () => { if (!mq.matches) go(); }); // 3D-игра закрылась, фон снова движется
   document.addEventListener('visibilitychange', () => { if (!document.hidden && !mq.matches) go(); });
   size(); draw(0); if (!mq.matches) go();

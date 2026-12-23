@@ -210,6 +210,7 @@ Ladya.accountPage = function (el) {
     else if (t.id === 's-confirm') M.setPref('confirmResign', t.checked);
   });
   M.on(() => { if (!el.hidden && !el.contains(document.activeElement)) main(); });
+  addEventListener('ladya-prefs', () => { if (!el.hidden) settings(); });
   render(); Ladya.rewards.on(() => { if (!el.hidden) settings(); });
   if (Ladya.friends) Ladya.friends.mount($('acc-social'));
   Ladya.net.cloud($('acc-cloud'));
